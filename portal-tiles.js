@@ -147,7 +147,24 @@
     const root = state.root;
     const role = api?.profile?.role || state.previewRole;
     document.body.classList.add('tiles-on');
-    if (role === 'teacher') return paintTeacher(api, state);
+    if (role === 'teacher') {
+      const lessons = state.lessons || [];
+      const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
+      const endOfDay = new Date(); endOfDay.setHours(23, 59, 59, 999);
+      const today = lessons.filter((lesson) => {
+        const time = new Date(lesson.starts_at).getTime();
+        return time >= startOfDay.getTime() && time <= endOfDay.getTime();
+      });
+      const next = today.find((lesson) => canJoin(lesson)) || today.find((lesson) => new Date(lesson.starts_at) > Date.now() - 3600000);
+      const joinable = next && canJoin(next);
+      root.innerHTML = `<div class="tiles-app"><div class="tiles-home">${snow()}<div><header class="tiles-bar"><img class="tiles-logo" src="assets/ng-logo.jpg" alt=""><span class="tiles-brand">NG EDUCATION</span></header><div class="tiles-hi"><h1>${hello(api)}</h1><p class="tiles-sub">Что делаем?</p></div><div class="tiles-stage"><div class="tiles-glow"></div><div class="tiles-tree">${TREE}</div></div></div><div class="tiles-grid">
+        <button type="button" class="tile t1" data-open="today"><span class="ib">▦</span><b>Уроки сегодня</b><span class="s">${today.length ? `${today.length} на сегодня` : 'Сегодня уроков нет'}</span></button>
+        <button type="button" class="tile t2" data-open="schedule"><span class="ib">✎</span><b>Занятия</b><span class="s">${next ? api.esc(api.fmtDate(next.starts_at)) : 'Дальше по расписанию'}</span></button>
+        <button type="button" class="tile t4" data-open="more"><span class="ib">☺</span><b>Ещё</b><span class="s">Оценки, тесты, домашка</span></button>
+      </div></div><div class="tiles-join"><button type="button" class="${joinable ? 'gold' : 'off'}" data-join="${next && joinable ? api.esc(next.id) : ''}" ${joinable ? '' : 'disabled'}><span>Войти на урок</span><small>${next ? `${api.esc(api.subjectName(next.subject_id))} · ${api.esc(api.fmtDate(next.starts_at))}` : 'Когда появится занятие, кнопка откроется за 15 минут'}</small></button></div></div>`;
+      bind(api, state);
+      return;
+    }
     if (role === 'admin') return paintAdmin(api, state);
     const next = (state.lessons || []).find((lesson) => lesson.status === 'scheduled' && new Date(lesson.starts_at) > Date.now() - 3600000);
     const todo = (state.homework || []).filter((task) => !(state.submissions || []).some((item) => item.homework_id === task.id && item.grade != null));
@@ -789,7 +806,7 @@
     else if (screen === 'attendance') paintAttendance(api, fake);
     else if (screen === 'tests') paintTests(api, fake);
     else if (screen === 'review') paintReview(api, fake);
-    else if (role === 'teacher') paintTeacher(null, { ...fake, root });
+    else if (screen === 'today') paintTeacher(null, { ...fake, root });
     else if (screen === 'schedule') paintSchedule(api, fake);
     else if (screen === 'homework') paintHomework(api, fake);
     else if (screen === 'balance') paintBalance(api, fake);
@@ -858,7 +875,8 @@
     else if (state.screen === 'notifications') paintNotes(api, state);
     else if (state.screen === 'profile') paintProfile(api, state);
     else if (state.screen === 'review') paintReview(api, state);
-    else if (api.isTeacher()) paintTeacher(api, state);
+    else if (state.screen === 'today') paintTeacher(api, state);
+    else if (api.isTeacher()) paintHome(api, state);
     else if (api.isAdmin()) paintAdmin(api, state);
     else paintHome(api, state);
   }
@@ -876,7 +894,13 @@
     document.body.classList.add('tiles-on');
     root.innerHTML = '<div class="tiles-app"><div class="skel" style="margin:24px"></div><div class="tiles-grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>';
     const state = { root, screen: 'home', hwIndex: 0, teacherIndex: 0 };
-    if (api.isTeacher()) { await paintTeacher(api, state); return; }
+    if (api.isTeacher()) {
+      const from = new Date(); from.setHours(0, 0, 0, 0);
+      const result = await api.db.from('lessons').select('id,subject_id,student_id,child_id,starts_at,duration_minutes,status,notes').gte('starts_at', from.toISOString()).order('starts_at', { ascending: true }).limit(30);
+      state.lessons = (result.data || []).filter((lesson) => lesson.status !== 'cancelled');
+      paintHome(api, state);
+      return;
+    }
     if (api.isAdmin()) { paintAdmin(api, state); return; }
     await refresh(api, state);
   }
