@@ -103,13 +103,18 @@
     state.practiceTimer = setInterval(tick, 8000);
   }
 
+  function dailyClient() {
+    if (!window.DailyIframe && window.Daily?.createCallObject) window.DailyIframe = window.Daily;
+    return window.DailyIframe?.createCallObject ? window.DailyIframe : null;
+  }
+
   function loadDaily(done) {
     try {
-      if (window.DailyIframe?.version?.() === '0.95.0' && window.DailyIframe.createCallObject) { done(); return; }
-    } catch { /* грузим поддерживаемую версию */ }
+      if (dailyClient()?.version?.() === '0.95.0') { done(); return; }
+    } catch { /* грузим свою копию */ }
     const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/@daily-co/daily-js@0.95.0/dist/daily-iframe.js';
-    script.onload = done;
+    script.src = '/assets/daily/daily-iframe-0.95.0.js';
+    script.onload = () => done(dailyClient() ? undefined : new Error('no-call-object'));
     script.onerror = () => done(new Error('no-daily'));
     document.head.appendChild(script);
   }
@@ -196,9 +201,9 @@
       face.hidden = true;
     };
     const start = async () => {
-      const Daily = window.DailyIframe;
-      if (!Daily?.createCallObject) {
-        showFail('Видеосвязь не загрузилась. Обновите страницу и откройте звонок ещё раз.');
+      const Daily = dailyClient();
+      if (!Daily) {
+        showFail('Видеосвязь загрузилась, но браузер её не открыл. Обновите страницу и попробуйте ещё раз.');
         return;
       }
       try {
@@ -248,8 +253,12 @@
       }
     };
     loadDaily((error) => {
+      if (error?.message === 'no-call-object') {
+        showFail('Видеосвязь загрузилась, но браузер её не открыл. Обновите страницу и попробуйте ещё раз.');
+        return;
+      }
       if (error) {
-        showFail('Видеосвязь не загрузилась. Обновите страницу и откройте звонок ещё раз.');
+        showFail('Не удалось загрузить видеосвязь с сайта школы. Обновите страницу и откройте звонок ещё раз.');
         return;
       }
       start();
