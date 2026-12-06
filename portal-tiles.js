@@ -49,27 +49,56 @@
     }
   }
 
-  async function joinPractice(api) {
+  async function practiceToken(api) {
+    const session = await api.db.auth.getSession();
+    return session.data.session?.access_token || '';
+  }
+
+  async function joinPractice(api, peerId, peerName) {
     if (!api?.db?.auth) {
       api?.notify?.('Видеосвязь скоро будет подключена', true);
       return;
     }
     try {
-      const session = await api.db.auth.getSession();
-      const token = session.data.session?.access_token || '';
+      const token = await practiceToken(api);
       const response = await fetch('/api/video/practice', {
         method: 'POST',
-        headers: { authorization: `Bearer ${token}` },
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ peer_id: peerId }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         api.notify(data.error || 'Видеосвязь скоро будет подключена', true);
         return;
       }
-      openDaily(data.url, data.token, null, api, 'Пробный звонок');
+      openDaily(data.url, data.token, null, api, data.peer_name || peerName || 'Пробный звонок');
     } catch {
       api.notify('Видеосвязь скоро будет подключена', true);
     }
+  }
+
+  function watchPractice(api, state) {
+    if (state.practiceTimer) clearInterval(state.practiceTimer);
+    if (!api?.db?.auth || !(api.isTeacher?.() || api.isAdmin?.())) return;
+    const tick = async () => {
+      if (state.screen !== 'home' && state.screen !== 'practice') {
+        clearInterval(state.practiceTimer);
+        state.practiceTimer = null;
+        return;
+      }
+      try {
+        const token = await practiceToken(api);
+        const response = await fetch('/api/video/practice', { headers: { authorization: `Bearer ${token}` } });
+        const data = await response.json().catch(() => ({}));
+        const box = state.root.querySelector('#practiceRing');
+        if (!box) return;
+        const incoming = data.incoming || [];
+        box.innerHTML = incoming.map((call) => `<button type="button" class="gold" data-call="${api.esc(call.peer_id)}" data-name="${api.esc(call.name)}" style="width:100%;min-height:64px;margin:8px 0"><span>${api.esc(call.name)} ждёт в звонке</span><small>Войти в ту же комнату</small></button>`).join('');
+        box.querySelectorAll('[data-call]').forEach((button) => button.addEventListener('click', () => joinPractice(api, button.dataset.call, button.dataset.name)));
+      } catch { /* следующий опрос */ }
+    };
+    tick();
+    state.practiceTimer = setInterval(tick, 8000);
   }
 
   function loadDaily(done) {
@@ -187,13 +216,14 @@
       });
       const next = today.find((lesson) => canJoin(lesson)) || today.find((lesson) => new Date(lesson.starts_at) > Date.now() - 3600000);
       const joinable = next && canJoin(next);
-      root.innerHTML = `<div class="tiles-app"><div class="tiles-home">${snow()}<div><header class="tiles-bar"><picture><source srcset="assets/ng-logo.webp" type="image/webp"><img class="tiles-logo" src="assets/ng-logo.jpg" alt=""></picture><span class="tiles-brand">NG EDUCATION</span></header><div class="tiles-hi"><h1>${hello(api)}</h1><p class="tiles-sub">Что делаем?</p></div><div class="tiles-stage"><div class="tiles-glow"></div><div class="tiles-tree">${TREE}</div></div></div><div class="tiles-grid">
+      root.innerHTML = `<div class="tiles-app"><div class="tiles-home">${snow()}<div><header class="tiles-bar"><picture><source srcset="assets/ng-logo.webp" type="image/webp"><img class="tiles-logo" src="assets/ng-logo.jpg" alt=""></picture><span class="tiles-brand">NG EDUCATION</span></header><div class="tiles-hi"><h1>${hello(api)}</h1><p class="tiles-sub">Что делаем?</p></div><div id="practiceRing"></div><div class="tiles-stage"><div class="tiles-glow"></div><div class="tiles-tree">${TREE}</div></div></div><div class="tiles-grid">
         <button type="button" class="tile t1" data-open="today"><span class="ib">▦</span><b>Уроки сегодня</b><span class="s">${today.length ? `${today.length} на сегодня` : 'Сегодня уроков нет'}</span></button>
         <button type="button" class="tile t2" data-open="schedule"><span class="ib">✎</span><b>Занятия</b><span class="s">${next ? api.esc(api.fmtDate(next.starts_at)) : 'Дальше по расписанию'}</span></button>
-        <button type="button" class="tile t3" data-practice="1"><span class="ib">▶</span><b>Попробовать видеозвонок</b><span class="s">Общая комната учителей</span></button>
+        <button type="button" class="tile t3" data-open="practice"><span class="ib">▶</span><b>Попробовать видеозвонок</b><span class="s">Выберите коллегу</span></button>
         <button type="button" class="tile t4" data-open="more"><span class="ib">☺</span><b>Ещё</b><span class="s">Оценки, тесты, домашка</span></button>
       </div></div><div class="tiles-join"><button type="button" class="${joinable ? 'gold' : 'off'}" data-join="${next && joinable ? api.esc(next.id) : ''}" ${joinable ? '' : 'disabled'}><span>Войти на урок</span><small>${next ? `${api.esc(api.subjectName(next.subject_id))} · ${api.esc(api.fmtDate(next.starts_at))}` : 'Когда появится занятие, кнопка откроется за 15 минут'}</small></button></div></div>`;
       bind(api, state);
+      watchPractice(api, state);
       return;
     }
     if (role === 'admin') return paintAdmin(api, state);
@@ -365,9 +395,12 @@
       <button type="button" class="tile t4" data-open="prices"><span class="ib">★</span><b>Цены</b><span class="s">Предмет и преподаватель</span></button>
       <button type="button" class="tile t3" data-open="balances"><span class="ib">₽</span><b>Балансы</b><span class="s">Начислить или поправить</span></button>
       <button type="button" class="tile t5" id="videoTile" data-open="video-usage"><span class="ib">▶</span><b>Видеосвязь</b><span class="s" id="videoUse">примерно, по истории звонков</span></button>
-    </div></div><div class="tiles-join stack"><button type="button" class="gold" data-practice="1"><span>Попробовать видеозвонок</span><small>Общая комната для учителей</small></button><button type="button" class="gold" data-open="more">Ещё</button></div></div>`;
+    </div></div>    <div class="tiles-join stack"><button type="button" class="gold" data-open="practice"><span>Попробовать видеозвонок</span><small>Выберите коллегу</small></button><button type="button" class="gold" data-open="more">Ещё</button></div></div>`;
+    const helloBlock = state.root.querySelector('.tiles-hi');
+    if (helloBlock) helloBlock.insertAdjacentHTML('afterend', '<div id="practiceRing"></div>');
     bind(api, state);
     fillVideo(api);
+    watchPractice(api, state);
   }
 
   async function fillVideo(api) {
@@ -557,6 +590,26 @@
     return `<div class="v1-soft"><b>${title}</b><p class="v1-hint">${text}</p></div>`;
   }
 
+  async function paintPractice(api, state) {
+    state.root.innerHTML = shell(`${bar('Звонок')}<h2 class="tiles-title">Кому звоним</h2><div class="tiles-sheet"><p class="v1-hint">Выберите преподавателя или администратора. Ученики в этот звонок не входят.</p><div id="practiceRing"></div><div id="practiceList"><div class="skel"></div></div></div>`);
+    bind(api, state);
+    watchPractice(api, state);
+    if (!api?.db || !api.getProfiles) {
+      state.root.querySelector('#practiceList').innerHTML = emptySheet('Список коллег после входа', 'Позвонить можно преподавателю или администратору.');
+      return;
+    }
+    try {
+      const people = (await api.getProfiles()).filter((person) => (person.role === 'teacher' || person.role === 'admin') && person.id !== api.user?.id);
+      const roleLabel = (person) => (api.roleNames && api.roleNames[person.role]) || (person.role === 'admin' ? 'Администратор' : 'Преподаватель');
+      state.root.querySelector('#practiceList').innerHTML = people.length
+        ? people.map((person) => `<article class="v1-soft v1-row"><span class="v1-av">${api.esc(initials(person.full_name))}</span><span style="flex:1"><b>${api.esc(person.full_name || 'Без имени')}</b><span class="v1-hint" style="display:block">${api.esc(roleLabel(person))}</span></span><button type="button" class="tiles-cta gold" data-call="${api.esc(person.id)}" data-name="${api.esc(person.full_name || '')}" style="min-height:48px;width:auto;padding:0 16px">Позвонить</button></article>`).join('')
+        : emptySheet('Коллег пока не видно', 'В кабинете нет других преподавателей или администраторов, которым можно позвонить.');
+      state.root.querySelectorAll('#practiceList [data-call]').forEach((button) => button.addEventListener('click', () => joinPractice(api, button.dataset.call, button.dataset.name)));
+    } catch (error) {
+      state.root.querySelector('#practiceList').innerHTML = emptySheet('Список не открылся', api.esc(error.message || 'Попробуйте ещё раз.'));
+    }
+  }
+
   function paintMore(api, state) {
     const staff = api.isTeacher() || api.isAdmin();
     const cards = [
@@ -570,7 +623,7 @@
     if (staff) cards.push(['review', 'Домашка', 'Проверить работы', 'g']);
     if (api.isAdmin()) cards.push(['people', 'Люди', 'Роли без кодов', 'g'], ['balances', 'Балансы', 'Поправить', 'b'], ['requests', 'Заявки', 'Семья и обучение', 'p']);
     cards.push(['profile', 'Профиль', firstName(api.profile) || 'Ваши данные', 'b']);
-    const practice = staff ? `<button type="button" class="menu-card" data-practice="1"><span class="ib ib-g">▶</span><b>Попробовать видеозвонок</b><span class="s">Общая комната учителей</span></button>` : '';
+    const practice = staff ? `<button type="button" class="menu-card" data-open="practice"><span class="ib ib-g">▶</span><b>Попробовать видеозвонок</b><span class="s">Выберите коллегу</span></button>` : '';
     state.root.innerHTML = shell(`${bar('Ещё')}<h2 class="tiles-title">Ещё</h2><div class="tiles-sheet"><p class="v1-hint">Всё остальное — крупными карточками. Нажмите нужную.</p><div class="menu-grid">${practice}${cards.map(([id, title, sub, tone]) => `<button type="button" class="menu-card" data-open="${id}"><span class="ib ib-${tone}">${title.slice(0, 1)}</span><b>${title}</b><span class="s">${sub}</span></button>`).join('')}<div class="menu-card wide off" aria-disabled="true"><span class="ib ib-r">₽</span><span class="txt"><b>Оплата</b><span class="s">Технические работы · пока нельзя</span></span><span class="v1-chip">скоро</span></div></div></div>`);
     bind(api, state);
   }
@@ -838,6 +891,7 @@
     else if (screen === 'attendance') paintAttendance(api, fake);
     else if (screen === 'tests') paintTests(api, fake);
     else if (screen === 'review') paintReview(api, fake);
+    else if (screen === 'practice') paintPractice(api, fake);
     else if (screen === 'today') paintTeacher(null, { ...fake, root });
     else if (screen === 'schedule') paintSchedule(api, fake);
     else if (screen === 'homework') paintHomework(api, fake);
@@ -867,7 +921,7 @@
       state.screen = 'home';
       show(api, state);
     }));
-    state.root.querySelectorAll('[data-practice]').forEach((button) => button.addEventListener('click', () => joinPractice(api)));
+    state.root.querySelectorAll('[data-call]').forEach((button) => button.addEventListener('click', () => joinPractice(api, button.dataset.call, button.dataset.name)));
     state.root.querySelectorAll('[data-join]').forEach((button) => button.addEventListener('click', () => {
       const lesson = (state.lessons || []).find((item) => item.id === button.dataset.join);
       if (lesson) joinCall(api, lesson);
@@ -909,6 +963,7 @@
     else if (state.screen === 'notifications') paintNotes(api, state);
     else if (state.screen === 'profile') paintProfile(api, state);
     else if (state.screen === 'review') paintReview(api, state);
+    else if (state.screen === 'practice') paintPractice(api, state);
     else if (state.screen === 'today') paintTeacher(api, state);
     else if (api.isTeacher()) paintHome(api, state);
     else if (api.isAdmin()) paintAdmin(api, state);
