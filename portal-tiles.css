@@ -131,7 +131,7 @@ body.tiles-on .dash-main{padding:0;background:transparent}
 .menu-card .s{font-size:12.5px;font-weight:600;color:#7d8a82;letter-spacing:normal}
 .menu-card .ib{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800}
 .menu-card.wide{grid-column:1/-1;flex-direction:row;align-items:center;min-height:0;padding:14px}
-.menu-card.wide .txt{flex:1}
+.menu-card.wide .txt{flex:1;display:flex;flex-direction:column;gap:2px}
 .ib-g{background:linear-gradient(135deg,#3fae72,#1f7a4d)}
 .ib-y{background:linear-gradient(135deg,#e6bd55,#b8892c)}
 .ib-r{background:linear-gradient(135deg,#e86a5d,#c43f33)}
