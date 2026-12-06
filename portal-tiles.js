@@ -60,10 +60,11 @@
       const frame = window.DailyIframe.createFrame(layer.querySelector('#dailySlot'), {
         iframeStyle: { width: '100%', height: '100%', border: '0' },
         showLeaveButton: false,
+        showFullscreenButton: true,
         lang: 'ru',
       });
       window.__daily = frame;
-      frame.join({ url, token });
+      frame.join({ url, token, showLocalVideo: true });
       frame.on('left-meeting', close);
     };
     if (window.DailyIframe) start();
@@ -94,7 +95,12 @@
   }
 
   function firstName(profile) {
-    return (profile?.full_name || 'друг').split(/\s+/)[0];
+    return String(profile?.full_name || '').trim().split(/\s+/)[0] || '';
+  }
+
+  function hello(api) {
+    const name = api ? firstName(api.profile) : '';
+    return name ? `Привет,<br>${api.esc(name)}!` : 'Привет!';
   }
 
   function paintHome(api, state) {
@@ -110,7 +116,7 @@
     const kids = state.children || [];
     const kid = child ? `<span class="tiles-kid"><button type="button" data-open="family">${api.esc(child.full_name)}</button></span>` : '';
     const joinable = next && canJoin(next);
-    root.innerHTML = `<div class="tiles-app"><div class="tiles-home">${snow()}<div><header class="tiles-bar"><img class="tiles-logo" src="assets/ng-logo.jpg" alt=""><span class="tiles-brand">NG EDUCATION</span>${kid}</header><div class="tiles-hi"><h1>Привет,<br>${api ? api.esc(firstName(api.profile)) : 'друг'}!</h1><p>Что делаем?</p></div><div class="tiles-stage"><div class="tiles-glow"></div><div class="tiles-tree">${TREE}</div></div></div><div class="tiles-grid">
+    root.innerHTML = `<div class="tiles-app"><div class="tiles-home">${snow()}<div><header class="tiles-bar"><img class="tiles-logo" src="assets/ng-logo.jpg" alt=""><span class="tiles-brand">NG EDUCATION</span>${kid}</header><div class="tiles-hi"><h1>${hello(api)}</h1><p class="tiles-sub">Что делаем?</p></div><div class="tiles-stage"><div class="tiles-glow"></div><div class="tiles-tree">${TREE}</div></div></div><div class="tiles-grid">
       <button type="button" class="tile t1" data-open="schedule"><span class="ib">▦</span><b>Занятия</b><span class="s">${next ? api.esc(api.fmtDate(next.starts_at)) : 'Пока нет уроков'}</span></button>
       <button type="button" class="tile t2" data-open="homework"><span class="ib">✎</span>${todo.length ? `<span class="bd">${todo.length}</span>` : ''}<b>Домашка</b><span class="s">${todo.length ? `${todo.length} нужно сдать` : 'Новых заданий нет'}</span></button>
       <button type="button" class="tile t3" data-open="balance"><span class="ib">₽</span><b>Баланс</b><span class="s">Осталось ${left}</span></button>
@@ -221,13 +227,39 @@
   }
 
   function paintAdmin(api, state) {
-    state.root.innerHTML = `<div class="tiles-app"><div class="tiles-home">${snow()}<div><header class="tiles-bar"><img class="tiles-logo" src="assets/ng-logo.jpg" alt=""><span class="tiles-brand">NG EDUCATION</span></header><div class="tiles-hi"><h1>Здравствуйте</h1><p>Четыре дела школы</p></div></div><div class="tiles-grid">
+    const name = firstName(api?.profile);
+    state.root.innerHTML = `<div class="tiles-app"><div class="tiles-home">${snow()}<div><header class="tiles-bar"><img class="tiles-logo" src="assets/ng-logo.jpg" alt=""><span class="tiles-brand">NG EDUCATION</span></header><div class="tiles-hi"><h1>${name ? `Здравствуйте,<br>${api.esc(name)}` : 'Здравствуйте'}</h1><p class="tiles-sub">Дела школы</p></div></div><div class="tiles-grid">
       <button type="button" class="tile t1" data-go="applications"><span class="ib">▣</span><b>Заявки</b><span class="s">Кто хочет заниматься</span></button>
       <button type="button" class="tile t2" data-go="management"><span class="ib">☺</span><b>Люди</b><span class="s">Роли без кодов</span></button>
       <button type="button" class="tile t4" data-go="packages"><span class="ib">★</span><b>Цены</b><span class="s">Предмет и преподаватель</span></button>
       <button type="button" class="tile t3" data-go="subscriptions"><span class="ib">₽</span><b>Балансы</b><span class="s">Начислить или поправить</span></button>
+      <div class="tile t5" id="videoTile"><span class="ib">▶</span><b>Видеосвязь</b><span class="s" id="videoUse">примерно, по истории звонков</span></div>
     </div></div><div class="tiles-join"><button type="button" class="gold" data-open="more">Ещё</button></div></div>`;
     bind(api, state);
+    fillVideo(api);
+  }
+
+  async function fillVideo(api) {
+    const line = document.querySelector('#videoUse');
+    const tile = document.querySelector('#videoTile');
+    if (!line || !api?.db?.auth) return;
+    try {
+      const session = await api.db.auth.getSession();
+      const token = session.data.session?.access_token || '';
+      const response = await fetch('/api/video/usage', { headers: { authorization: `Bearer ${token}` } });
+      const data = await response.json().catch(() => ({}));
+      if (data.connected === false) { line.textContent = 'не подключено'; return; }
+      if (!response.ok) { line.textContent = data.error || 'не удалось посчитать'; return; }
+      const used = Number(data.used) || 0;
+      const free = Number(data.free) || 10000;
+      const remaining = Number(data.remaining);
+      const left = Number.isFinite(remaining) ? remaining : Math.max(0, free - used);
+      const hours = Math.round(left / 120);
+      line.textContent = `использовано ${used.toLocaleString('ru-RU')} из ${free.toLocaleString('ru-RU')} мин · осталось ${left.toLocaleString('ru-RU')} · ≈ ${hours.toLocaleString('ru-RU')} ч уроков один на один · примерно, по истории звонков`;
+      if (left < 1000) tile?.classList.add('warn');
+    } catch {
+      line.textContent = 'не подключено';
+    }
   }
 
   function paintMore(api, state) {
