@@ -41,6 +41,9 @@ body.tiles-on .dash-main{padding:0;background:transparent}
 .t5{background:linear-gradient(150deg,#1f5c45,#0d3025);grid-column:1/-1;height:auto;min-height:148px}
 .tile.warn{background:linear-gradient(150deg,#c4522a,#7a2418)}
 .tiles-join{position:fixed;left:16px;right:16px;bottom:18px;z-index:8}
+.tiles-join.stack{display:flex;flex-direction:column;gap:8px}
+.tiles-join.stack button{min-height:56px}
+.tiles-app:has(.tiles-join.stack) .tiles-grid{padding-bottom:160px}
 .tiles-join button,.tiles-cta{width:100%;min-height:76px;border:0;border-radius:26px;font-weight:800;font-size:20px;cursor:pointer}
 .tiles-join button small,.tiles-cta small{display:block;font-size:13px;font-weight:700;opacity:.8}
 .gold{background:linear-gradient(#f0d995,#d4b36a);color:#2b2108;box-shadow:0 8px 0 #a98a45}

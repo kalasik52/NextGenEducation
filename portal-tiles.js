@@ -49,6 +49,29 @@
     }
   }
 
+  async function joinPractice(api) {
+    if (!api?.db?.auth) {
+      api?.notify?.('Видеосвязь скоро будет подключена', true);
+      return;
+    }
+    try {
+      const session = await api.db.auth.getSession();
+      const token = session.data.session?.access_token || '';
+      const response = await fetch('/api/video/practice', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}` },
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        api.notify(data.error || 'Видеосвязь скоро будет подключена', true);
+        return;
+      }
+      openDaily(data.url, data.token, null, api, 'Пробный звонок');
+    } catch {
+      api.notify('Видеосвязь скоро будет подключена', true);
+    }
+  }
+
   function loadDaily(done) {
     if (window.DailyIframe) { done(); return; }
     const script = document.createElement('script');
@@ -58,8 +81,8 @@
     document.head.appendChild(script);
   }
 
-  function openDaily(url, token, lesson, api) {
-    const title = lesson && api ? `${api.subjectName(lesson.subject_id)}` : 'Урок';
+  function openDaily(url, token, lesson, api, titleText) {
+    const title = titleText || (lesson && api ? `${api.subjectName(lesson.subject_id)}` : 'Урок');
     const who = lesson && api ? api.personName(lesson.teacher_id, 'Преподаватель') : '';
     const layer = document.createElement('div');
     layer.className = 'call-layer v1call';
@@ -114,7 +137,14 @@
         layer.querySelector('#shareBtn').classList.toggle('on', sharing);
       };
     };
-    loadDaily((error) => { if (error) layer.remove(); else start(); });
+    loadDaily((error) => {
+      if (error) {
+        layer.remove();
+        api?.notify?.('Видеосвязь скоро будет подключена', true);
+        return;
+      }
+      start();
+    });
   }
 
   async function loadBundle(api, child) {
@@ -160,6 +190,7 @@
       root.innerHTML = `<div class="tiles-app"><div class="tiles-home">${snow()}<div><header class="tiles-bar"><picture><source srcset="assets/ng-logo.webp" type="image/webp"><img class="tiles-logo" src="assets/ng-logo.jpg" alt=""></picture><span class="tiles-brand">NG EDUCATION</span></header><div class="tiles-hi"><h1>${hello(api)}</h1><p class="tiles-sub">Что делаем?</p></div><div class="tiles-stage"><div class="tiles-glow"></div><div class="tiles-tree">${TREE}</div></div></div><div class="tiles-grid">
         <button type="button" class="tile t1" data-open="today"><span class="ib">▦</span><b>Уроки сегодня</b><span class="s">${today.length ? `${today.length} на сегодня` : 'Сегодня уроков нет'}</span></button>
         <button type="button" class="tile t2" data-open="schedule"><span class="ib">✎</span><b>Занятия</b><span class="s">${next ? api.esc(api.fmtDate(next.starts_at)) : 'Дальше по расписанию'}</span></button>
+        <button type="button" class="tile t3" data-practice="1"><span class="ib">▶</span><b>Попробовать видеозвонок</b><span class="s">Общая комната учителей</span></button>
         <button type="button" class="tile t4" data-open="more"><span class="ib">☺</span><b>Ещё</b><span class="s">Оценки, тесты, домашка</span></button>
       </div></div><div class="tiles-join"><button type="button" class="${joinable ? 'gold' : 'off'}" data-join="${next && joinable ? api.esc(next.id) : ''}" ${joinable ? '' : 'disabled'}><span>Войти на урок</span><small>${next ? `${api.esc(api.subjectName(next.subject_id))} · ${api.esc(api.fmtDate(next.starts_at))}` : 'Когда появится занятие, кнопка откроется за 15 минут'}</small></button></div></div>`;
       bind(api, state);
@@ -334,7 +365,7 @@
       <button type="button" class="tile t4" data-open="prices"><span class="ib">★</span><b>Цены</b><span class="s">Предмет и преподаватель</span></button>
       <button type="button" class="tile t3" data-open="balances"><span class="ib">₽</span><b>Балансы</b><span class="s">Начислить или поправить</span></button>
       <button type="button" class="tile t5" id="videoTile" data-open="video-usage"><span class="ib">▶</span><b>Видеосвязь</b><span class="s" id="videoUse">примерно, по истории звонков</span></button>
-    </div></div><div class="tiles-join"><button type="button" class="gold" data-open="more">Ещё</button></div></div>`;
+    </div></div><div class="tiles-join stack"><button type="button" class="gold" data-practice="1"><span>Попробовать видеозвонок</span><small>Общая комната для учителей</small></button><button type="button" class="gold" data-open="more">Ещё</button></div></div>`;
     bind(api, state);
     fillVideo(api);
   }
@@ -539,7 +570,8 @@
     if (staff) cards.push(['review', 'Домашка', 'Проверить работы', 'g']);
     if (api.isAdmin()) cards.push(['people', 'Люди', 'Роли без кодов', 'g'], ['balances', 'Балансы', 'Поправить', 'b'], ['requests', 'Заявки', 'Семья и обучение', 'p']);
     cards.push(['profile', 'Профиль', firstName(api.profile) || 'Ваши данные', 'b']);
-    state.root.innerHTML = shell(`${bar('Ещё')}<h2 class="tiles-title">Ещё</h2><div class="tiles-sheet"><p class="v1-hint">Всё остальное — крупными карточками. Нажмите нужную.</p><div class="menu-grid">${cards.map(([id, title, sub, tone]) => `<button type="button" class="menu-card" data-open="${id}"><span class="ib ib-${tone}">${title.slice(0, 1)}</span><b>${title}</b><span class="s">${sub}</span></button>`).join('')}<div class="menu-card wide off" aria-disabled="true"><span class="ib ib-r">₽</span><span class="txt"><b>Оплата</b><span class="s">Технические работы · пока нельзя</span></span><span class="v1-chip">скоро</span></div></div></div>`);
+    const practice = staff ? `<button type="button" class="menu-card" data-practice="1"><span class="ib ib-g">▶</span><b>Попробовать видеозвонок</b><span class="s">Общая комната учителей</span></button>` : '';
+    state.root.innerHTML = shell(`${bar('Ещё')}<h2 class="tiles-title">Ещё</h2><div class="tiles-sheet"><p class="v1-hint">Всё остальное — крупными карточками. Нажмите нужную.</p><div class="menu-grid">${practice}${cards.map(([id, title, sub, tone]) => `<button type="button" class="menu-card" data-open="${id}"><span class="ib ib-${tone}">${title.slice(0, 1)}</span><b>${title}</b><span class="s">${sub}</span></button>`).join('')}<div class="menu-card wide off" aria-disabled="true"><span class="ib ib-r">₽</span><span class="txt"><b>Оплата</b><span class="s">Технические работы · пока нельзя</span></span><span class="v1-chip">скоро</span></div></div></div>`);
     bind(api, state);
   }
 
@@ -835,6 +867,7 @@
       state.screen = 'home';
       show(api, state);
     }));
+    state.root.querySelectorAll('[data-practice]').forEach((button) => button.addEventListener('click', () => joinPractice(api)));
     state.root.querySelectorAll('[data-join]').forEach((button) => button.addEventListener('click', () => {
       const lesson = (state.lessons || []).find((item) => item.id === button.dataset.join);
       if (lesson) joinCall(api, lesson);
