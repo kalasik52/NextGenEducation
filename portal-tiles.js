@@ -444,7 +444,7 @@
       cards.push(`<article class="v1-soft"><div class="v1-row"><span class="v1-av">${api.esc(initials(item.full_name))}</span><div style="flex:1"><b>${api.esc(item.full_name || 'Без имени')}</b><div class="v1-hint">${api.esc(api.subjectName(item.subject_id))}${item.age ? ` · ${api.esc(item.age)} лет` : ''}${item.phone ? ` · ${api.esc(item.phone)}` : ''}</div></div><span class="v1-chip">${api.esc(api.statusNames[item.status] || item.status || 'новая')}</span></div>${open ? `<div class="v1-actions"><button type="button" class="tiles-cta green" data-app="${api.esc(item.id)}" data-status="approved" style="min-height:48px">Принять</button><button type="button" class="tiles-cta" data-app="${api.esc(item.id)}" data-status="rejected" style="min-height:48px;background:#fff;color:#a62a20">Отклонить</button></div>` : ''}</article>`);
     });
     (kids.data || []).forEach((child) => {
-      cards.push(`<article class="v1-soft"><div class="v1-row"><span class="v1-av p">${api.esc(initials(child.full_name))}</span><div style="flex:1"><b>${api.esc(child.full_name)}</b><div class="v1-hint">Ребёнок родителя ${api.esc(api.personName(child.parent_id, 'родителя'))}</div></div><span class="v1-chip">ждёт</span></div><div class="v1-actions"><button type="button" class="tiles-cta green" data-child-ok="${api.esc(child.id)}" style="min-height:48px">Принять</button><button type="button" class="tiles-cta" data-child-no="${api.esc(child.id)}" style="min-height:48px;background:#fff;color:#a62a20">Отклонить</button></div></article>`);
+      cards.push(`<article class="v1-soft"><p class="v1-hint">Родитель просит добавить ребёнка. Подтвердите или отклоните — без кодов.</p><div class="v1-row"><span class="v1-av p">${api.esc(initials(api.personName(child.parent_id, 'Р')))}</span><div style="flex:1"><b>${api.esc(api.personName(child.parent_id, 'Родитель'))}</b><div class="v1-hint">просит добавить ребёнка</div></div><span class="v1-chip">новая</span></div><div class="v1-soft" style="box-shadow:none;background:#faf6ec"><b>Ребёнок</b><div>${api.esc(child.full_name)}</div></div><label class="lbl">Заметка · по желанию<input class="field" data-note="${api.esc(child.id)}" placeholder="Коротко, для себя"></label><div class="v1-actions"><button type="button" class="tiles-cta green" data-child-ok="${api.esc(child.id)}" style="min-height:48px">Подтвердить</button><button type="button" class="tiles-cta" data-child-no="${api.esc(child.id)}" style="min-height:48px;background:#fff;color:#a62a20">Отклонить</button></div></article>`);
     });
     state.root.innerHTML = shell(`${bar('Админ')}<h2 class="tiles-title">Заявки</h2><div class="tiles-sheet"><p class="v1-hint">Кто хочет заниматься — подтвердите или отклоните.</p>${cards.join('') || '<div class="v1-soft"><b>Новых заявок нет</b></div>'}</div>`);
     bind(api, state);
@@ -456,7 +456,8 @@
     state.root.querySelectorAll('[data-child-ok],[data-child-no]').forEach((button) => button.addEventListener('click', async () => {
       const approve = Boolean(button.dataset.childOk);
       const id = button.dataset.childOk || button.dataset.childNo;
-      const { error } = await api.db.rpc('ng_admin_confirm_family_child', { p_child_id: id, p_approve: approve, p_linked_student_id: null, p_note: null });
+      const note = state.root.querySelector(`[data-note="${id}"]`)?.value || null;
+      const { error } = await api.db.rpc('ng_admin_confirm_family_child', { p_child_id: id, p_approve: approve, p_linked_student_id: null, p_note: note });
       if (error) api.notify(error.message, true);
       else { api.notify(approve ? 'Ребёнок подтверждён.' : 'Заявка отклонена.'); paintRequests(api, state); }
     }));
@@ -472,7 +473,14 @@
       return `${who} · ${api.subjectName(row.subject_id)} · ${api.personName(row.teacher_id, 'преподаватель')}`;
     };
     const open = state.creditId || credits[0]?.id || '';
-    state.root.innerHTML = shell(`${bar('Админ')}<h2 class="tiles-title">Балансы</h2><div class="tiles-sheet"><input class="v1-search" id="balSearch" placeholder="Найти ученика…" aria-label="Найти ученика"><div id="balList">${credits.map((row) => `<article class="v1-soft" data-bal="${api.esc(`${label(row)}`).toLowerCase()}"><div class="v1-row"><span class="v1-av">${api.esc(initials(label(row)))}</span><div style="flex:1"><b>${api.esc(label(row).split(' · ')[0])}</b><div class="v1-hint">Сейчас ${api.esc(row.lessons_remaining)} занятий · ${api.esc(api.subjectName(row.subject_id))}</div></div><button type="button" class="v1-chip" data-edit="${api.esc(row.id)}">${row.id === open ? 'открыто' : 'править'}</button></div>${row.id === open ? `<form id="adjustForm"><label class="lbl">Изменить баланс</label><div class="v1-row"><button type="button" class="v1-pill" id="minus">−</button><input class="field" name="delta" id="delta" value="1" inputmode="numeric" aria-label="На сколько изменить"><button type="button" class="v1-pill" id="plus">+</button></div><label class="lbl">Причина<input class="field" name="reason" required minlength="3" placeholder="Например, оплата переводом"></label><button class="tiles-cta green" type="submit" style="min-height:56px">Сохранить поправку</button></form>` : ''}</article>`).join('') || '<div class="v1-soft"><b>Балансов пока нет</b><p class="v1-hint">Начисление появится, когда у ученика будет строка занятий.</p></div>'}</div></div>`);
+    const ledger = (await api.db.from('ng_lesson_ledger').select('delta,reason,created_at').order('created_at', { ascending: false }).limit(12)).data || [];
+    const current = credits.find((row) => row.id === open);
+    const form = current ? `<div class="v1-soft"><p class="lbl">Строка баланса</p><div class="v1-row"><span class="v1-av">${api.esc(initials(label(current)))}</span><div style="flex:1"><b>${api.esc(label(current).split(' · ')[0])}</b><div class="v1-hint">${api.esc(label(current).split(' · ').slice(1).join(' · '))}</div></div></div><div style="font:700 28px Gelasio,Georgia,serif;margin:8px 0">сейчас ${api.esc(current.lessons_remaining)} занятий</div><form id="adjustForm"><label class="lbl">Изменение</label><div class="v1-row"><button type="button" class="v1-pill" id="minus">−</button><input class="field" name="delta" id="delta" value="1" inputmode="numeric" aria-label="На сколько изменить"><button type="button" class="v1-pill" id="plus">+</button></div><label class="lbl">Причина · обязательна, попадёт в историю<input class="field" name="reason" required minlength="3" placeholder="Например, оплата переводом"></label><button class="tiles-cta green" type="submit" style="min-height:56px">Сохранить поправку</button></form></div>` : '<div class="v1-soft"><b>Строк баланса нет</b><p class="v1-hint">Поправка появится, когда у ученика будет строка занятий.</p></div>';
+    const list = credits.map((row) => `<button type="button" class="v1-soft v1-row" data-bal="${api.esc(label(row).toLowerCase())}" data-edit="${api.esc(row.id)}" style="width:100%"><span class="v1-av">${api.esc(initials(label(row)))}</span><span style="flex:1;text-align:left"><b>${api.esc(label(row).split(' · ')[0])}</b><span class="v1-hint" style="display:block">${api.esc(api.subjectName(row.subject_id))} · осталось ${api.esc(row.lessons_remaining)}</span></span><b>${api.esc(row.lessons_remaining)}</b></button>`).join('') || '<div class="v1-soft"><b>Балансов пока нет</b></div>';
+    const history = ledger.map((row) => `<div class="v1-soft"><b>${row.delta > 0 ? '+' : ''}${api.esc(row.delta)}</b><div class="v1-hint">${api.esc(row.reason || '')} · ${api.esc(api.fmtDate(row.created_at))}</div></div>`).join('') || '<p class="v1-hint">История правок пуста.</p>';
+    const wide = window.matchMedia('(min-width:900px)').matches;
+    const right = `<p class="lbl">Балансы</p>${list}<p class="lbl">История правок</p>${history}`;
+    state.root.innerHTML = shell(`${bar('Админ')}<h2 class="tiles-title">Поправить баланс</h2><div class="tiles-sheet"><input class="v1-search" id="balSearch" placeholder="Найти ученика…" aria-label="Найти ученика">${wide ? `<div class="v1-cols"><div>${form}</div><div>${right}</div></div>` : `${form}${right}`}</div>`);
     bind(api, state);
     state.root.querySelector('#balSearch')?.addEventListener('input', (event) => {
       const query = event.currentTarget.value.trim().toLowerCase();
@@ -491,10 +499,253 @@
     });
   }
 
+  const ATTEND = { present: 'Да, был', late: 'Опоздал, но был', absent: 'Не был', excused: 'Отсутствие по уважительной причине' };
+
+  function emptySheet(title, text) {
+    return `<div class="v1-soft"><b>${title}</b><p class="v1-hint">${text}</p></div>`;
+  }
+
   function paintMore(api, state) {
-    const items = [['management', 'Настройки людей'], ['grades', 'Оценки'], ['attendance', 'Посещаемость'], ['messages', 'Сообщения'], ['notifications', 'Уведомления'], ['tests', 'Тесты'], ['profile', 'Профиль'], ['payments', 'Оплата · технические работы'], ['schedule', 'Полное расписание']];
-    state.root.innerHTML = shell(`${bar('Ещё')}<h2 class="tiles-title">Ещё</h2><div class="tiles-sheet"><div class="more-list">${items.map(([id, label]) => `<button type="button" data-go="${id}">${label}</button>`).join('')}</div></div>`);
+    const staff = api.isTeacher() || api.isAdmin();
+    const cards = [
+      ['grades', 'Оценки', staff ? 'Балл от 0 до 100' : 'Ваши баллы', 'g'],
+      ['attendance', 'Посещаемость', 'Кто был на уроке', 'b'],
+      ['tests', 'Тесты', staff ? 'Черновик и вопросы' : 'Пройти тест', 'y'],
+      ['schedule', 'Расписание', 'Вся неделя', 't'],
+      ['messages', 'Сообщения', 'Написать', 'p'],
+      ['notifications', 'Уведомления', 'Новости кабинета', 'o'],
+    ];
+    if (staff) cards.push(['review', 'Домашка', 'Проверить работы', 'g']);
+    if (api.isAdmin()) cards.push(['people', 'Люди', 'Роли без кодов', 'g'], ['balances', 'Балансы', 'Поправить', 'b'], ['requests', 'Заявки', 'Семья и обучение', 'p']);
+    cards.push(['profile', 'Профиль', firstName(api.profile) || 'Ваши данные', 'b']);
+    state.root.innerHTML = shell(`${bar('Ещё')}<h2 class="tiles-title">Ещё</h2><div class="tiles-sheet"><p class="v1-hint">Всё остальное — крупными карточками. Нажмите нужную.</p><div class="menu-grid">${cards.map(([id, title, sub, tone]) => `<button type="button" class="menu-card" data-open="${id}"><span class="ib ib-${tone}">${title.slice(0, 1)}</span><b>${title}</b><span class="s">${sub}</span></button>`).join('')}<div class="menu-card wide off" aria-disabled="true"><span class="ib ib-r">₽</span><span class="txt"><b>Оплата</b><span class="s">Технические работы · пока нельзя</span></span><span class="v1-chip">скоро</span></div></div></div>`);
     bind(api, state);
+  }
+
+  async function paintGrades(api, state) {
+    if (!api.db) { state.root.innerHTML = shell(`${bar('Оценки')}<h2 class="tiles-title">${api.isTeacher() || api.isAdmin() ? 'Выставить оценку' : 'Оценки'}</h2><div class="tiles-sheet">${emptySheet('Оценки появятся после входа', 'Балл хранится от 0 до 100.')}</div>`); bind(api, state); return; }
+    const grades = (await api.db.from('grades').select('id,student_id,teacher_id,subject_id,grade,comment,created_at').order('created_at', { ascending: false }).limit(20)).data || [];
+    const recent = grades.map((row) => `<article class="v1-soft v1-row"><span class="v1-av">${api.esc(row.grade)}</span><span style="flex:1"><b>${api.esc(api.personName(row.student_id, 'Ученик'))} · ${api.esc(api.subjectName(row.subject_id))}</b><span class="v1-hint" style="display:block">${api.esc(row.comment || 'Без комментария')} · ${api.esc(api.fmtDate(row.created_at))}</span></span><span class="v1-chip">/100</span></article>`).join('') || emptySheet('Оценок пока нет', 'Они появятся после проверки.');
+    if (!(api.isTeacher() || api.isAdmin())) {
+      const nums = grades.map((row) => Number(row.grade)).filter((n) => Number.isFinite(n));
+      const avg = nums.length ? Math.round(nums.reduce((a, b) => a + b, 0) / nums.length) : '—';
+      state.root.innerHTML = shell(`${bar('Оценки')}<h2 class="tiles-title">Оценки</h2><div class="tiles-sheet"><div class="v1-soft" style="text-align:center"><div class="v1-hint">Средний балл из 100</div><div style="font:700 48px Gelasio,Georgia,serif">${avg}</div></div>${recent}</div>`);
+      bind(api, state);
+      return;
+    }
+    if (!api.subjects().length) await api.getSubjects();
+    const students = api.getAssignableStudents ? await api.getAssignableStudents() : [];
+    const teachers = api.isAdmin() && api.getAssignableTeachers ? await api.getAssignableTeachers() : [];
+    const subjects = api.subjects();
+    const chips = subjects.map((item, index) => `<button type="button" class="choice ${index === 0 ? 'on' : ''}" data-subject="${api.esc(item.id)}">${api.esc(item.name)}</button>`).join('');
+    const form = `<form class="v1-soft" id="gradeForm"><label class="lbl">Ученик<select class="field" name="student_id" required><option value="">Выберите ученика</option>${students.map((person) => `<option value="${api.esc(person.id)}">${api.esc(person.full_name)}</option>`).join('')}</select></label>${api.isAdmin() ? `<label class="lbl">Преподаватель<select class="field" name="teacher_id" required><option value="">Выберите преподавателя</option>${teachers.map((person) => `<option value="${api.esc(person.id)}">${api.esc(person.full_name)}</option>`).join('')}</select></label>` : ''}<p class="lbl">Предмет</p><div class="menu-grid" style="grid-template-columns:1fr 1fr;margin-bottom:12px">${chips}</div><input type="hidden" name="subject_id" value="${api.esc(subjects[0]?.id || '')}"><label class="lbl">Оценка · от 0 до 100<input class="score-input" name="grade" type="number" min="0" max="100" step="1" required placeholder="88"></label><p class="v1-hint">В журнале хранится балл 0–100, не школьная «пятёрка».</p><label class="lbl">Комментарий · по желанию<textarea class="field" name="comment" rows="3" placeholder="Что получилось"></textarea></label><button class="tiles-cta green" type="submit" style="min-height:56px">Сохранить оценку</button></form><p class="lbl">Недавно выставленные</p>${recent}`;
+    state.root.innerHTML = shell(`${bar('Оценки')}<h2 class="tiles-title">Выставить оценку</h2><div class="tiles-sheet">${form}</div>`);
+    bind(api, state);
+    state.root.querySelectorAll('[data-subject]').forEach((button) => button.addEventListener('click', () => {
+      state.root.querySelectorAll('[data-subject]').forEach((item) => item.classList.toggle('on', item === button));
+      state.root.querySelector('[name="subject_id"]').value = button.dataset.subject;
+    }));
+    state.root.querySelector('#gradeForm').onsubmit = async (event) => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      const payload = { student_id: data.get('student_id'), teacher_id: api.isAdmin() ? data.get('teacher_id') : api.user.id, subject_id: data.get('subject_id'), grade: Number(data.get('grade')), comment: data.get('comment') || null };
+      if (!payload.student_id || !payload.subject_id || (api.isAdmin() && !payload.teacher_id)) { api.notify('Выберите ученика, предмет и, если нужно, преподавателя.', true); return; }
+      const { error } = await api.db.from('grades').insert(payload);
+      if (error) api.notify(error.message, true); else { api.notify('Оценка добавлена.'); paintGrades(api, state); }
+    };
+  }
+
+  async function paintAttendance(api, state) {
+    if (!api.db) { state.root.innerHTML = shell(`${bar('Урок')}<h2 class="tiles-title">Посещаемость</h2><div class="tiles-sheet">${emptySheet('Отметки появятся после входа', 'Ученик берётся из занятия.')}</div>`); bind(api, state); return; }
+    const [lessonsRes, marksRes, kidsRes] = await Promise.all([
+      api.db.from('lessons').select('id,subject_id,student_id,child_id,teacher_id,starts_at,status').order('starts_at', { ascending: false }).limit(40),
+      api.db.from('attendance').select('id,lesson_id,student_id,child_id,status,comment,created_at').order('created_at', { ascending: false }).limit(20),
+      api.db.from('family_children').select('id,full_name'),
+    ]);
+    const lessons = lessonsRes.data || [];
+    const kids = kidsRes.data || [];
+    const who = (lesson) => (lesson?.student_id ? api.personName(lesson.student_id, 'Ученик') : (kids.find((child) => child.id === lesson?.child_id)?.full_name || 'Ребёнок'));
+    const recent = (marksRes.data || []).map((row) => {
+      const lesson = lessons.find((item) => item.id === row.lesson_id);
+      return `<article class="v1-soft v1-row"><span class="v1-av">${api.esc(initials(who(lesson)))}</span><span style="flex:1"><b>${api.esc(who(lesson))} · ${api.esc(api.subjectName(lesson?.subject_id))}</b><span class="v1-hint" style="display:block">${api.esc(ATTEND[row.status] || row.status)} · ${api.esc(api.fmtDate(row.created_at))}</span></span></article>`;
+    }).join('') || emptySheet('Отметок пока нет', 'Они появятся после урока.');
+    if (!(api.isTeacher() || api.isAdmin())) {
+      state.root.innerHTML = shell(`${bar('Урок')}<h2 class="tiles-title">Посещаемость</h2><div class="tiles-sheet">${recent}</div>`);
+      bind(api, state);
+      return;
+    }
+    const options = lessons.map((lesson) => `<option value="${api.esc(lesson.id)}">${api.esc(api.fmtDate(lesson.starts_at))} · ${api.esc(api.subjectName(lesson.subject_id))} · ${api.esc(who(lesson))}</option>`).join('');
+    const chips = Object.entries(ATTEND).map(([value, label], index) => `<button type="button" class="choice ${index === 0 ? 'on' : ''}" data-status="${value}">${label}</button>`).join('');
+    const form = `<form class="v1-soft" id="attForm"><label class="lbl">Занятие<select class="field" name="lesson_id" id="lessonPick" required>${options}</select></label><div class="v1-soft" id="lessonWho" style="background:#faf6ec"><b>Ученик подставится из занятия</b></div><p class="lbl">Отметка</p><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">${chips}</div><input type="hidden" name="status" value="present"><label class="v1-soft" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" name="conducted" checked> <span><b>Занятие проведено.</b><span class="v1-hint" style="display:block">Занятие списывается с баланса только если ученик был или опоздал, и только с баланса этого преподавателя. Само по себе прошедшее время урок не списывает.</span></span></label><label class="lbl">Комментарий · по желанию<input class="field" name="comment"></label><button class="tiles-cta green" type="submit" style="min-height:56px">Сохранить отметку</button></form><p class="lbl">Недавние отметки</p>${recent}`;
+    state.root.innerHTML = shell(`${bar('Урок')}<h2 class="tiles-title">Посещаемость</h2><div class="tiles-sheet">${form}</div>`);
+    bind(api, state);
+    const showWho = () => {
+      const lesson = lessons.find((item) => item.id === state.root.querySelector('#lessonPick').value);
+      state.root.querySelector('#lessonWho').innerHTML = lesson ? `<b>${api.esc(who(lesson))}</b><div class="v1-hint">${api.esc(api.subjectName(lesson.subject_id))} · ученик из занятия</div>` : '';
+    };
+    state.root.querySelector('#lessonPick').onchange = showWho;
+    showWho();
+    state.root.querySelectorAll('[data-status]').forEach((button) => button.addEventListener('click', () => {
+      state.root.querySelectorAll('[data-status]').forEach((item) => item.classList.toggle('on', item === button));
+      state.root.querySelector('[name="status"]').value = button.dataset.status;
+    }));
+    state.root.querySelector('#attForm').onsubmit = async (event) => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      const lesson = lessons.find((item) => item.id === data.get('lesson_id'));
+      if (!lesson) { api.notify('Выберите занятие.', true); return; }
+      if (data.get('conducted')) {
+        const updated = await api.db.from('lessons').update({ status: 'completed' }).eq('id', lesson.id);
+        if (updated.error) { api.notify(updated.error.message, true); return; }
+      }
+      const payload = lesson.child_id && !lesson.student_id
+        ? { lesson_id: lesson.id, student_id: null, child_id: lesson.child_id, status: data.get('status'), comment: data.get('comment') || null }
+        : { lesson_id: lesson.id, student_id: lesson.student_id, status: data.get('status'), comment: data.get('comment') || null };
+      const { error } = await api.db.from('attendance').insert(payload);
+      if (error) api.notify(error.message, true); else { api.notify('Отметка сохранена.'); paintAttendance(api, state); }
+    };
+  }
+
+  async function paintReview(api, state) {
+    if (!api.db || !(api.isTeacher() || api.isAdmin())) { state.root.innerHTML = shell(`${bar('Домашка')}<h2 class="tiles-title">Проверить домашку</h2><div class="tiles-sheet">${emptySheet('Проверка для преподавателя', 'Ученик сдаёт работу в своей домашке.')}</div>`); bind(api, state); return; }
+    const [subs, tasks] = await Promise.all([
+      api.db.from('homework_submissions').select('id,homework_id,student_id,child_id,answer,attachment_url,grade,teacher_feedback,submitted_at').order('submitted_at', { ascending: false }).limit(20),
+      api.db.from('homework').select('id,title,subject_id,due_date,teacher_id'),
+    ]);
+    const kids = (await api.db.from('family_children').select('id,full_name')).data || [];
+    const cards = (subs.data || []).map((row) => {
+      const task = (tasks.data || []).find((item) => item.id === row.homework_id);
+      const name = row.student_id ? api.personName(row.student_id, 'Ученик') : (kids.find((child) => child.id === row.child_id)?.full_name || 'Ребёнок');
+      return `<article class="v1-soft"><div class="v1-row"><span class="v1-chip">${api.esc(api.subjectName(task?.subject_id))}</span><span class="v1-chip">${row.grade == null ? 'На проверке' : `${row.grade}/100`}</span></div><h3 style="font:700 22px Gelasio,Georgia,serif">${api.esc(task?.title || 'Задание')}</h3><p class="v1-hint">${api.esc(name)} · ${api.esc(api.fmtDate(row.submitted_at))}</p><p>${api.esc(row.answer || 'Текстового ответа нет.')}</p>${row.attachment_url ? `<button type="button" class="v1-chip" data-file="${api.esc(row.attachment_url)}">Открыть файл</button>` : ''}<form class="review-form" data-id="${api.esc(row.id)}"><label class="lbl">Оценка за работу · 0–100<input class="score-input" name="grade" type="number" min="0" max="100" value="${row.grade ?? ''}"></label><label class="lbl">Комментарий учителя<textarea class="field" name="feedback" rows="3">${api.esc(row.teacher_feedback || '')}</textarea></label><button class="tiles-cta green" type="submit" style="min-height:56px">Сохранить проверку</button></form></article>`;
+    }).join('') || emptySheet('Работ на проверке нет', 'Когда ученик сдаст домашку, она появится здесь.');
+    state.root.innerHTML = shell(`${bar('Домашка')}<h2 class="tiles-title">Проверить домашку</h2><div class="tiles-sheet">${cards}</div>`);
+    bind(api, state);
+    state.root.querySelectorAll('[data-file]').forEach((button) => button.addEventListener('click', async () => {
+      const link = await api.signedUrl(button.dataset.file);
+      if (link) window.open(link, '_blank', 'noopener'); else api.notify('Файл не открылся.', true);
+    }));
+    state.root.querySelectorAll('.review-form').forEach((form) => form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const data = new FormData(form);
+      const grade = data.get('grade');
+      const { error } = await api.db.rpc('grade_homework_submission', { _submission_id: form.dataset.id, _feedback: data.get('feedback') || null, _grade: grade === '' ? null : Number(grade) });
+      if (error) api.notify(error.message, true); else { api.notify('Проверка сохранена.'); paintReview(api, state); }
+    }));
+  }
+
+  async function paintTests(api, state) {
+    if (!api.db) { state.root.innerHTML = shell(`${bar('Тесты')}<h2 class="tiles-title">Тесты</h2><div class="tiles-sheet">${emptySheet('Тесты появятся после входа', 'Черновик, вопрос, публикация и результат в процентах.')}</div>`); bind(api, state); return; }
+    const tests = (await api.db.from('tests').select('id,title,description,subject_id,teacher_id,is_published').order('created_at', { ascending: false }).limit(30)).data || [];
+    const results = (await api.db.from('test_results').select('id,test_id,student_id,score,completed_at').order('completed_at', { ascending: false }).limit(20)).data || [];
+    const staff = api.isTeacher() || api.isAdmin();
+    if (staff && !api.subjects().length) await api.getSubjects();
+    const cards = tests.map((item) => `<article class="v1-soft"><div class="v1-row"><span class="ib ib-b" style="width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff">Т</span><span style="flex:1"><b>${api.esc(item.title)}</b><span class="v1-hint" style="display:block">${api.esc(api.subjectName(item.subject_id))} · ${item.is_published ? 'опубликован' : 'черновик'}</span></span><span class="v1-chip">${item.is_published ? 'активен' : 'черновик'}</span></div><div class="v1-actions">${item.is_published && api.isStudent() ? `<button type="button" class="tiles-cta green" data-take="${api.esc(item.id)}" style="min-height:48px">Пройти</button>` : ''}${staff && !item.is_published ? `<button type="button" class="tiles-cta gold" data-publish="${api.esc(item.id)}" style="min-height:48px">Опубликовать</button>` : ''}</div></article>`).join('') || emptySheet('Тестов пока нет', 'Преподаватель создаёт черновик и добавляет вопросы.');
+    const resultCards = results.map((row) => { const test = tests.find((item) => item.id === row.test_id); return `<article class="v1-soft v1-row"><span class="v1-av">${api.esc(initials(api.personName(row.student_id, 'У')))}</span><span style="flex:1"><b>${api.esc(test?.title || 'Тест')}</b><span class="v1-hint" style="display:block">${api.esc(api.personName(row.student_id, 'Ученик'))} · ${api.esc(api.fmtDate(row.completed_at))}</span></span><b>${api.esc(row.score)}%</b></article>`; }).join('');
+    const testTeachers = api.isAdmin() && api.getAssignableTeachers ? await api.getAssignableTeachers() : [];
+    const create = staff ? `<div class="v1-actions"><button type="button" class="tiles-cta green" id="showCreate" style="min-height:48px">Создать тест</button><button type="button" class="v1-pill" id="showQuestion">Вопрос</button></div><form class="v1-soft" id="testCreate" hidden><label class="lbl">Название<input class="field" name="title" required></label><label class="lbl">Предмет<select class="field" name="subject_id">${api.subjectOptions()}</select></label>${api.isAdmin() ? `<label class="lbl">Преподаватель<select class="field" name="teacher_id">${testTeachers.map((person) => `<option value="${api.esc(person.id)}">${api.esc(person.full_name)}</option>`).join('')}</select></label>` : ''}<label class="lbl">Описание<textarea class="field" name="description" rows="2"></textarea></label><button class="tiles-cta green" type="submit" style="min-height:52px">Сохранить черновик</button></form><form class="v1-soft" id="questionCreate" hidden><label class="lbl">Черновик<select class="field" name="test_id">${tests.filter((item) => !item.is_published).map((item) => `<option value="${api.esc(item.id)}">${api.esc(item.title)}</option>`).join('')}</select></label><label class="lbl">Вопрос<textarea class="field" name="question" required></textarea></label><label class="lbl">Варианты, каждый с новой строки<textarea class="field" name="options" id="optBox" required></textarea></label><label class="lbl">Правильный вариант<select class="field" name="correct_answer" id="optPick"><option value="">Сначала варианты</option></select></label><button class="tiles-cta green" type="submit" style="min-height:52px">Добавить вопрос</button></form>` : '';
+    state.root.innerHTML = shell(`${bar('Тесты')}<h2 class="tiles-title">Тесты</h2><div class="tiles-sheet"><p class="v1-hint">Создавайте тесты, добавляйте вопросы и публикуйте ученикам.</p>${create}<p class="lbl">Ваши тесты</p>${cards}<p class="lbl">Результаты</p>${resultCards || emptySheet('Результатов нет', 'Процент появится после прохождения.')}<div id="runner"></div></div>`);
+    bind(api, state);
+    state.root.querySelector('#showCreate')?.addEventListener('click', () => { state.root.querySelector('#testCreate').hidden = false; });
+    state.root.querySelector('#showQuestion')?.addEventListener('click', () => { state.root.querySelector('#questionCreate').hidden = false; });
+    state.root.querySelector('#optBox')?.addEventListener('input', (event) => {
+      const options = event.currentTarget.value.split('\n').map((line) => line.trim()).filter(Boolean);
+      state.root.querySelector('#optPick').innerHTML = `<option value="">Выберите ответ</option>${options.map((option) => `<option value="${api.esc(option)}">${api.esc(option)}</option>`).join('')}`;
+    });
+    state.root.querySelector('#testCreate')?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      const { error } = await api.db.from('tests').insert({ subject_id: data.get('subject_id'), teacher_id: api.isAdmin() ? data.get('teacher_id') : api.user.id, title: String(data.get('title') || '').trim(), description: data.get('description') || null, is_published: false });
+      if (error) api.notify(error.message, true); else { api.notify('Черновик создан.'); paintTests(api, state); }
+    });
+    state.root.querySelector('#questionCreate')?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      const options = String(data.get('options') || '').split('\n').map((line) => line.trim()).filter(Boolean);
+      const correct = String(data.get('correct_answer') || '');
+      if (options.length < 2 || !options.includes(correct)) { api.notify('Нужны варианты и правильный ответ из них.', true); return; }
+      const inserted = await api.db.from('test_questions').insert({ test_id: data.get('test_id'), question: String(data.get('question') || '').trim(), options, points: 1 }).select('id').single();
+      if (inserted.error) { api.notify(inserted.error.message, true); return; }
+      const key = await api.db.from('test_question_keys').insert({ question_id: inserted.data.id, correct_answer: correct });
+      if (key.error) api.notify(key.error.message, true); else { api.notify('Вопрос добавлен.'); paintTests(api, state); }
+    });
+    state.root.querySelectorAll('[data-publish]').forEach((button) => button.addEventListener('click', async () => {
+      const { error } = await api.db.from('tests').update({ is_published: true }).eq('id', button.dataset.publish);
+      if (error) api.notify(error.message, true); else { api.notify('Тест опубликован.'); paintTests(api, state); }
+    }));
+    state.root.querySelectorAll('[data-take]').forEach((button) => button.addEventListener('click', () => openAttempt(api, state, button.dataset.take)));
+  }
+
+  async function openAttempt(api, state, testId) {
+    const { data: questions, error } = await api.db.from('test_questions').select('id,question,options,points').eq('test_id', testId);
+    if (error || !questions?.length) { api.notify(error?.message || 'В тесте пока нет вопросов.', true); return; }
+    const box = state.root.querySelector('#runner');
+    box.innerHTML = `<form class="v1-soft" id="attempt">${questions.map((question, index) => {
+      let options = question.options;
+      if (typeof options === 'string') { try { options = JSON.parse(options); } catch { options = []; } }
+      if (!Array.isArray(options)) options = [];
+      return `<p><b>${index + 1}. ${api.esc(question.question)}</b></p>${options.map((option) => `<label class="v1-soft" style="display:flex;gap:8px"><input type="radio" name="q_${api.esc(question.id)}" value="${api.esc(option)}" required> ${api.esc(option)}</label>`).join('')}`;
+    }).join('')}<button class="tiles-cta green" type="submit">Отправить ответы</button></form>`;
+    box.querySelector('#attempt').onsubmit = async (event) => {
+      event.preventDefault();
+      const answers = {};
+      questions.forEach((question) => { const picked = box.querySelector(`input[name="q_${CSS.escape(question.id)}"]:checked`); if (picked) answers[question.id] = picked.value; });
+      const { data, error: submitError } = await api.db.rpc('submit_test', { _test_id: testId, _answers: answers });
+      if (submitError) api.notify(submitError.message, true); else { api.notify(`Тест завершён. Результат: ${data}%`); paintTests(api, state); }
+    };
+  }
+
+  async function paintMessages(api, state) {
+    if (!api.db) { state.root.innerHTML = shell(`${bar('Сообщения')}<h2 class="tiles-title">Сообщения</h2><div class="tiles-sheet">${emptySheet('Переписка после входа', 'Можно написать по имени.')}</div>`); bind(api, state); return; }
+    const memberships = await api.db.from('conversation_members').select('conversation_id').eq('user_id', api.user.id);
+    const ids = (memberships.data || []).map((row) => row.conversation_id);
+    const conv = ids.length ? await api.db.from('conversations').select('id,title,created_at').in('id', ids).order('created_at', { ascending: false }) : { data: [] };
+    const people = (await api.getProfiles()).filter((person) => person.id !== api.user.id);
+    const cards = (conv.data || []).map((item) => `<button type="button" class="v1-soft v1-row" data-chat="${api.esc(item.id)}" style="width:100%"><span class="v1-av">${api.esc(initials(item.title || 'Ч'))}</span><span style="flex:1;text-align:left"><b>${api.esc(item.title || 'Личная переписка')}</b><span class="v1-hint" style="display:block">${api.esc(api.fmtDate(item.created_at))}</span></span></button>`).join('') || emptySheet('Переписок нет', 'Начните новую по имени.');
+    state.root.innerHTML = shell(`${bar('Сообщения')}<h2 class="tiles-title">Сообщения</h2><div class="tiles-sheet">${cards}<form class="v1-soft" id="newChat"><label class="lbl">Кому<select class="field" name="other_user_id">${people.map((person) => `<option value="${api.esc(person.id)}">${api.esc(person.full_name)}</option>`).join('')}</select></label><label class="lbl">Тема<input class="field" name="title" placeholder="Например, математика"></label><button class="tiles-cta green" type="submit" style="min-height:56px">Написать</button></form><div id="thread"></div></div>`);
+    bind(api, state);
+    const openThread = async (chatId) => {
+      await api.db.rpc('mark_conversation_read', { _conversation_id: chatId });
+      const { data: messages } = await api.db.from('messages').select('id,sender_id,content,created_at').eq('conversation_id', chatId).order('created_at');
+      state.root.querySelector('#thread').innerHTML = `<div class="v1-soft">${(messages || []).map((item) => `<p><b>${item.sender_id === api.user.id ? 'Вы' : api.esc(api.personName(item.sender_id, 'Собеседник'))}</b> ${api.esc(item.content)}</p>`).join('') || '<p class="v1-hint">Сообщений пока нет.</p>'}<form id="sendChat"><textarea class="field" name="content" required placeholder="Сообщение"></textarea><button class="tiles-cta green" type="submit" style="min-height:52px">Отправить</button></form></div>`;
+      state.root.querySelector('#sendChat').onsubmit = async (event) => {
+        event.preventDefault();
+        const content = new FormData(event.currentTarget).get('content');
+        const { error } = await api.db.rpc('send_message', { _conversation_id: chatId, _content: content });
+        if (error) api.notify(error.message, true); else openThread(chatId);
+      };
+    };
+    state.root.querySelectorAll('[data-chat]').forEach((button) => button.addEventListener('click', () => openThread(button.dataset.chat)));
+    state.root.querySelector('#newChat').onsubmit = async (event) => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      const { data: id, error } = await api.db.rpc('create_conversation', { _other_user_id: data.get('other_user_id'), _title: data.get('title') || null });
+      if (error) api.notify(error.message, true); else { api.notify('Переписка создана.'); state.chatId = id; paintMessages(api, state); }
+    };
+  }
+
+  async function paintNotes(api, state) {
+    if (!api.db) { state.root.innerHTML = shell(`${bar('Ещё')}<h2 class="tiles-title">Уведомления</h2><div class="tiles-sheet">${emptySheet('Пока пусто', 'Новости кабинета появятся здесь.')}</div>`); bind(api, state); return; }
+    const rows = (await api.db.from('ng_notifications').select('id,title,body,is_read,created_at').order('created_at', { ascending: false }).limit(40)).data || [];
+    state.root.innerHTML = shell(`${bar('Ещё')}<h2 class="tiles-title">Уведомления</h2><div class="tiles-sheet">${rows.map((row) => `<article class="v1-soft"><b>${api.esc(row.title || 'Сообщение')}</b><p>${api.esc(row.body || '')}</p><p class="v1-hint">${api.esc(api.fmtDate(row.created_at))}</p>${row.is_read ? '' : `<button type="button" class="v1-chip" data-read="${api.esc(row.id)}">Прочитано</button>`}</article>`).join('') || emptySheet('Пока ничего нет', 'Новые задания и оценки появятся карточками.')}</div>`);
+    bind(api, state);
+    state.root.querySelectorAll('[data-read]').forEach((button) => button.addEventListener('click', async () => {
+      const { error } = await api.db.from('ng_notifications').update({ is_read: true }).eq('id', button.dataset.read);
+      if (error) api.notify(error.message, true); else paintNotes(api, state);
+    }));
+  }
+
+  async function paintProfile(api, state) {
+    const profile = api.profile || {};
+    if (!api.db) { state.root.innerHTML = shell(`${bar('Профиль')}<h2 class="tiles-title">Профиль</h2><div class="tiles-sheet">${emptySheet('Профиль после входа', 'Имя, почта и выход из кабинета.')}</div>`); bind(api, state); return; }
+    state.root.innerHTML = shell(`${bar('Профиль')}<h2 class="tiles-title">Профиль</h2><div class="tiles-sheet"><div class="v1-soft" style="text-align:center"><span class="v1-av" style="width:72px;height:72px;font-size:28px">${api.esc(initials(profile.full_name))}</span><div style="font:700 28px Gelasio,Georgia,serif">${api.esc(profile.full_name || 'Без имени')}</div><div class="v1-hint">${api.esc(api.roleNames[profile.role] || '')}</div></div><form class="v1-soft" id="profileForm"><label class="lbl">Имя<input class="field" name="full_name" value="${api.esc(profile.full_name || '')}" required></label><label class="lbl">Телефон<input class="field" name="phone" value="${api.esc(profile.phone || '')}"></label><p class="v1-hint">Почта: ${api.esc(api.user?.email || '')}</p><button class="tiles-cta green" type="submit" style="min-height:56px">Сохранить</button></form><div class="v1-soft v1-row off"><span class="ib ib-r" style="width:42px;height:42px;border-radius:14px;display:grid;place-items:center">₽</span><span><b>Оплата</b><span class="v1-hint" style="display:block">Технические работы</span></span></div><button type="button" class="v1-pill" id="leaveAccount">Выйти из кабинета</button></div>`);
+    bind(api, state);
+    state.root.querySelector('#profileForm').onsubmit = async (event) => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      const { error } = await api.db.from('profiles').update({ full_name: String(data.get('full_name') || '').trim(), phone: data.get('phone') || null }).eq('id', api.user.id);
+      if (error) api.notify(error.message, true); else api.notify('Профиль обновлён.');
+    };
+    state.root.querySelector('#leaveAccount').onclick = () => document.querySelector('#logoutBtn')?.click();
   }
 
   function paintPreview(role) {
@@ -529,7 +780,12 @@
       isTeacher: () => role === 'teacher',
       isAdmin: () => role === 'admin',
     };
-    if (role === 'teacher') paintTeacher(null, { ...fake, root });
+    if (screen === 'more') paintMore(api, fake);
+    else if (screen === 'grades') paintGrades(api, fake);
+    else if (screen === 'attendance') paintAttendance(api, fake);
+    else if (screen === 'tests') paintTests(api, fake);
+    else if (screen === 'review') paintReview(api, fake);
+    else if (role === 'teacher') paintTeacher(null, { ...fake, root });
     else if (screen === 'schedule') paintSchedule(api, fake);
     else if (screen === 'homework') paintHomework(api, fake);
     else if (screen === 'balance') paintBalance(api, fake);
@@ -547,7 +803,11 @@
   function bind(api, state) {
     state.root.querySelectorAll('[data-tiles-home]').forEach((button) => button.addEventListener('click', () => { state.screen = 'home'; show(api, state); }));
     state.root.querySelectorAll('[data-open]').forEach((button) => button.addEventListener('click', () => { state.screen = button.dataset.open; show(api, state); }));
-    state.root.querySelectorAll('[data-go]').forEach((button) => button.addEventListener('click', () => api.renderSection?.(button.dataset.go)));
+    state.root.querySelectorAll('[data-go]').forEach((button) => button.addEventListener('click', () => {
+      const id = button.dataset.go;
+      if (['grades', 'attendance', 'tests', 'messages', 'notifications', 'profile', 'review', 'schedule', 'people', 'balances', 'requests'].includes(id)) { state.screen = id; show(api, state); }
+      else api.renderSection?.(id);
+    }));
     state.root.querySelectorAll('[data-child]').forEach((button) => button.addEventListener('click', () => {
       state.child = (state.children || []).find((child) => child.id === button.dataset.child) || null;
       sessionStorage.setItem('ng-active-child', state.child?.id || '');
@@ -558,6 +818,18 @@
       const lesson = (state.lessons || []).find((item) => item.id === button.dataset.join);
       if (lesson) joinCall(api, lesson);
     }));
+  }
+
+  async function paintDeskWork(api, state) {
+    const leftHost = document.createElement('div');
+    const rightHost = document.createElement('div');
+    await paintGrades(api, { ...state, root: leftHost });
+    await paintAttendance(api, { ...state, root: rightHost });
+    state.root.innerHTML = shell(`${bar('Учитель')}<h2 class="tiles-title">Оценка и посещаемость</h2><div class="tiles-sheet"><div class="v1-cols"><div id="deskL"></div><div id="deskR"></div></div></div>`);
+    const left = leftHost.querySelector('.tiles-sheet');
+    const right = rightHost.querySelector('.tiles-sheet');
+    if (left) state.root.querySelector('#deskL').append(...left.childNodes);
+    if (right) state.root.querySelector('#deskR').append(...right.childNodes);
   }
 
   function show(api, state) {
@@ -572,6 +844,16 @@
     else if (state.screen === 'video-usage') paintVideoUsage(api, state);
     else if (state.screen === 'requests') paintRequests(api, state);
     else if (state.screen === 'balances') paintBalances(api, state);
+    else if (state.screen === 'grades' || state.screen === 'attendance') {
+      if (window.matchMedia('(min-width:900px)').matches && (api.isTeacher() || api.isAdmin())) paintDeskWork(api, state);
+      else if (state.screen === 'attendance') paintAttendance(api, state);
+      else paintGrades(api, state);
+    }
+    else if (state.screen === 'tests') paintTests(api, state);
+    else if (state.screen === 'messages') paintMessages(api, state);
+    else if (state.screen === 'notifications') paintNotes(api, state);
+    else if (state.screen === 'profile') paintProfile(api, state);
+    else if (state.screen === 'review') paintReview(api, state);
     else if (api.isTeacher()) paintTeacher(api, state);
     else if (api.isAdmin()) paintAdmin(api, state);
     else paintHome(api, state);

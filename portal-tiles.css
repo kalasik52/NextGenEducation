@@ -123,8 +123,25 @@ body.tiles-on .dash-main{padding:0;background:transparent}
 .v1call .cbtn.hang{background:linear-gradient(#e86a5d,#c43f33)}
 .v1call .cap{display:block;margin-top:6px;font-size:11px;font-weight:800;text-align:center}
 @media(min-width:900px){
-  .v1-split{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .v1-split,.v1-cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
 }
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.menu-card{background:#fff;border:1px solid rgba(228,220,201,.7);border-radius:22px;padding:12px;min-height:108px;box-shadow:0 8px 20px rgba(13,48,37,.07);display:flex;flex-direction:column;gap:6px;text-align:left;color:#17352a;cursor:pointer}
+.menu-card b{font-size:16px;letter-spacing:normal}
+.menu-card .s{font-size:12.5px;font-weight:600;color:#7d8a82;letter-spacing:normal}
+.menu-card .ib{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800}
+.menu-card.wide{grid-column:1/-1;flex-direction:row;align-items:center;min-height:0;padding:14px}
+.menu-card.wide .txt{flex:1}
+.ib-g{background:linear-gradient(135deg,#3fae72,#1f7a4d)}
+.ib-y{background:linear-gradient(135deg,#e6bd55,#b8892c)}
+.ib-r{background:linear-gradient(135deg,#e86a5d,#c43f33)}
+.ib-b{background:linear-gradient(135deg,#7aa0ef,#3b62c9)}
+.ib-p{background:linear-gradient(135deg,#c8b6ff,#6b49c9)}
+.ib-t{background:linear-gradient(135deg,#6dcf9b,#2f8f5b)}
+.ib-o{background:linear-gradient(135deg,#f0a878,#c45f2a)}
+.score-input{width:100%;border:0;border-radius:16px;background:#faf6ec;box-shadow:inset 0 0 0 1.5px #e4dcc8;padding:12px;font:700 36px Gelasio,Georgia,serif;text-align:center;letter-spacing:normal}
+.choice{display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:16px;border:1.5px solid #e4dcc8;background:#fff;font-weight:800;cursor:pointer}
+.choice.on{background:#0d3025;color:#fff;border-color:#0d3025}
 
 /* Мягкий отклик кнопок кабинета. Подъём только там, где есть настоящий курсор. */
 .tiles-app button,
@@ -155,7 +172,9 @@ body.tiles-on .dash-main{padding:0;background:transparent}
   .tiles-app .tiles-join button:hover:not(:disabled),
   .tiles-app .more-list button:hover,
   .tiles-app .v1-kid:hover,
-  .tiles-app .v1-pill:hover{
+  .tiles-app .v1-pill:hover,
+  .tiles-app .menu-card:hover:not(.off),
+  .tiles-app .choice:hover{
     transform:translateY(-2px);
     filter:brightness(1.05)
   }
