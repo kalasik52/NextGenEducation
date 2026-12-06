@@ -147,6 +147,14 @@
     return true;
   }
 
+  function subjectBasePrice(name) {
+    const text = String(name || '');
+    if (/математ/i.test(text)) return 2000;
+    if (/русск/i.test(text)) return 2500;
+    if (/англ/i.test(text)) return 2000;
+    return null;
+  }
+
   function matchesChild(row, child) {
     if (!child) return true;
     return row.child_id === child.id || (child.linked_student_id && row.student_id === child.linked_student_id);
@@ -441,14 +449,16 @@
       choiceBox.innerHTML = choices.length ? choices.map((item, index) => `<label class="package-card"><input type="radio" name="choice" value="${index}" ${index === 0 ? 'checked' : ''} data-package="${api.esc(item.id)}" data-lessons="${item.lessons}"> <span><b>${api.esc(item.title)}</b><small> ${item.lessons} занятий</small></span></label>`).join('') : '<p>Нет доступных пакетов.</p>';
       const selected = choiceBox.querySelector('input:checked');
       const rate = rateFor(rates, subjectId);
-      if (!teacher || !selected || !rate) {
+      const base = subjectBasePrice(subjectSelect.selectedOptions[0]?.textContent || '');
+      const unit = rate ? Number(rate.price) : base;
+      if (!teacher || !selected || unit == null) {
         summary.innerHTML = '<p>Для этого выбора цена ещё не задана.</p>';
         return;
       }
       const lessons = Number(selected.dataset.lessons);
-      const discount = Number(board.discounts?.[String(lessons)] || board.discounts?.[lessons] || 0);
-      const amount = localAmount(rate.price, lessons, discount);
-      summary.innerHTML = `<p>Вы покупаете: ${api.esc(selected.parentElement.textContent.trim())} у преподавателя ${api.esc(teacher.name)}${subjectId ? `, ${api.esc(subjectSelect.selectedOptions[0].textContent)}` : ''}.</p><p>Цена урока ${money(rate.price)} × ${lessons}${discount ? ` − скидка ${discount}%` : ''}.</p><strong>${money(amount)}</strong><p>Перед включением оплаты сервер ещё раз посчитает эту сумму по базе и не возьмёт цифру из браузера.</p>`;
+      const discount = Number(board?.discounts?.[String(lessons)] || board?.discounts?.[lessons] || 0);
+      const amount = localAmount(unit, lessons, discount);
+      summary.innerHTML = `<p>Вы покупаете: ${api.esc(selected.parentElement.textContent.trim())} у преподавателя ${api.esc(teacher.name)}${subjectId ? `, ${api.esc(subjectSelect.selectedOptions[0].textContent)}` : ''}.</p><p>Цена урока ${money(unit)} × ${lessons}${rate ? '' : ' · цена предмета'}${discount ? ` − скидка ${discount}%` : ''}.</p><strong>${money(amount)}</strong><p>Сервер посчитает ту же сумму из базы: своя цена преподавателя или цена предмета.</p>`;
     };
     const payButton = document.querySelector('#payButton');
     const syncPay = () => {

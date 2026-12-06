@@ -186,23 +186,39 @@
 
     <section class="section prices-section" id="prices">
       <div class="section-kicker reveal">СТОИМОСТЬ</div>
-      <div class="section-heading reveal"><h2>Цена занятия зависит<br><span class="serif-accent">от преподавателя.</span></h2><p>Пакеты на 4, 8, 10 и 12 занятий считаются как цена урока × число занятий. Свой пакет преподаватель собирает отдельно.</p></div>
-      <div class="price-range reveal"><span>Математика: от [минимальная цена] ₽</span><span>Английский: от [минимальная цена] ₽</span><span>Русский язык: от [минимальная цена] ₽</span></div>
-      <div data-price-board>
-        <div class="price-board">
-          <article class="price-card-public">
-            <h3>Преподаватель</h3>
-            <p>1 занятие — <b>[цена преподавателя за 1 занятие] ₽</b>. Настоящие карточки преподавателей появятся здесь, когда администратор укажет цены.</p>
-            <ul>
-              <li><span>4 занятия</span><b>[цена × 4] ₽</b></li>
-              <li><span>8 занятий</span><b>[цена × 8] ₽</b></li>
-              <li><span>10 занятий</span><b>[цена × 10] ₽</b></li>
-              <li><span>12 занятий</span><b>[цена × 12] ₽</b></li>
-            </ul>
-          </article>
-        </div>
+      <div class="section-heading reveal"><h2>Понятные цены<br><span class="serif-accent">за занятие.</span></h2><p>Индивидуально и онлайн. Одно занятие — 60 минут. Оплата в кабинете пока на технических работах.</p></div>
+      <div class="subject-prices">
+        <article class="subject-price-card">
+          <p class="subject-price-kicker">Математика</p>
+          <p class="subject-price-value">2&nbsp;000&nbsp;₽</p>
+          <p class="subject-price-unit">за занятие</p>
+          <p class="subject-price-note">Разбор задач в своём темпе, без зубрёжки.</p>
+          <a class="button button-primary" href="/portal#request">Записаться</a>
+        </article>
+        <article class="subject-price-card">
+          <p class="subject-price-kicker">Русский язык</p>
+          <p class="subject-price-value">2&nbsp;500&nbsp;₽</p>
+          <p class="subject-price-unit">за занятие</p>
+          <p class="subject-price-note">Грамотная речь и письмо, спокойно и по делу.</p>
+          <a class="button button-primary" href="/portal#request">Записаться</a>
+        </article>
+        <article class="subject-price-card">
+          <p class="subject-price-kicker">Английский язык</p>
+          <p class="subject-price-value">2&nbsp;000&nbsp;₽</p>
+          <p class="subject-price-unit">за занятие</p>
+          <p class="subject-price-note">Слова и речь на понятных примерах.</p>
+          <a class="button button-primary" href="/portal#request">Записаться</a>
+        </article>
       </div>
-      <p class="price-note">Итог фиксируется в момент оплаты и зависит от выбранного преподавателя. <a href="/prices.html">Подробные цены</a></p>
+      <div class="package-line">
+        <p>Пакет считается просто: цена занятия × число занятий. Скидок нет.</p>
+        <ul>
+          <li><b>Математика.</b> 4 занятия — 8&nbsp;000&nbsp;₽ · 8 — 16&nbsp;000&nbsp;₽ · 10 — 20&nbsp;000&nbsp;₽ · 12 — 24&nbsp;000&nbsp;₽</li>
+          <li><b>Русский язык.</b> 4 занятия — 10&nbsp;000&nbsp;₽ · 8 — 20&nbsp;000&nbsp;₽ · 10 — 25&nbsp;000&nbsp;₽ · 12 — 30&nbsp;000&nbsp;₽</li>
+          <li><b>Английский язык.</b> 4 занятия — 8&nbsp;000&nbsp;₽ · 8 — 16&nbsp;000&nbsp;₽ · 10 — 20&nbsp;000&nbsp;₽ · 12 — 24&nbsp;000&nbsp;₽</li>
+        </ul>
+        <p>Если администратор задал преподавателю свою цену, перед оплатой вы увидите именно её. Пока своей цены нет, берётся цена предмета.</p>
+      </div>
     </section>
 
     <section class="contact-section section" id="contact">
@@ -239,6 +255,5 @@
   <script src="supabase-config.js"></script>
   <script src="script.js"></script>
   <script src="festive.js"></script>
-  <script src="prices.js"></script>
 </body>
 </html>

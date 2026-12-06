@@ -10,11 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="festive.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
-  <script src="prices.js"></script>
 </head>
-<body class="legal-page">
+<body class="legal-page price-page">
   <header class="site-header">
     <a class="brand" href="/"><img class="brand-logo" src="assets/ng-logo.jpg" alt="Логотип NG Education"><span class="brand-name">NG EDUCATION</span></a>
     <a class="nav-cta" href="/portal">Личный кабинет</a>
@@ -23,24 +20,21 @@
     <div class="section-kicker">NG EDUCATION</div>
     <h1>Цены</h1>
     
-<p class="price-note">Стоимость зависит от преподавателя. Пока администратор не заполнит цены в кабинете, ниже стоят понятные пометки, а не выдуманные суммы. После заполнения здесь появятся живые цены.</p>
-<div class="price-range"><span>Математика: от [минимальная цена] ₽</span><span>Английский: от [минимальная цена] ₽</span><span>Русский язык: от [минимальная цена] ₽</span></div>
-<div data-price-board>
-  <div class="price-board">
-    <article class="price-card-public">
-      <h3>Преподаватель</h3>
-      <p>1 занятие — <b>[цена преподавателя за 1 занятие] ₽</b>. Эту цену задаёт администратор отдельно для каждого преподавателя и при необходимости для предмета.</p>
-      <ul>
-        <li><span>4 занятия</span><b>[цена × 4] ₽</b></li>
-        <li><span>8 занятий</span><b>[цена × 8] ₽</b></li>
-        <li><span>10 занятий</span><b>[цена × 10] ₽</b></li>
-        <li><span>12 занятий</span><b>[цена × 12] ₽</b></li>
-      </ul>
-      <p>Если администратор включил скидку на пакет, она уже входит в итог. Свой пакет преподавателя считается так же: его цена урока × число занятий минус скидка администратора, если она задана.</p>
-    </article>
-  </div>
+<p class="price-note">Индивидуальные онлайн-занятия по 60 минут. Оплата в кабинете пока на технических работах: кнопка «Записаться» открывает заявку, деньги не списываются.</p>
+<div class="subject-prices">
+  <article class="subject-price-card"><p class="subject-price-kicker">Математика</p><p class="subject-price-value">2&nbsp;000&nbsp;₽</p><p class="subject-price-unit">за занятие</p><p class="subject-price-note">Разбор задач в своём темпе.</p><a class="button button-primary" href="/portal#request">Записаться</a></article>
+  <article class="subject-price-card"><p class="subject-price-kicker">Русский язык</p><p class="subject-price-value">2&nbsp;500&nbsp;₽</p><p class="subject-price-unit">за занятие</p><p class="subject-price-note">Грамотная речь и письмо.</p><a class="button button-primary" href="/portal#request">Записаться</a></article>
+  <article class="subject-price-card"><p class="subject-price-kicker">Английский язык</p><p class="subject-price-value">2&nbsp;000&nbsp;₽</p><p class="subject-price-unit">за занятие</p><p class="subject-price-note">Слова и речь на понятных примерах.</p><a class="button button-primary" href="/portal#request">Записаться</a></article>
 </div>
-<p>Перед оплатой в кабинете показывается точная сумма выбранного пакета. Она запоминается в заказе и больше не зависит от поздней смены цены.</p>
+<div class="package-line">
+  <p>Пакет = цена занятия × число занятий. Скидок нет.</p>
+  <ul>
+    <li><b>Математика.</b> 4 — 8&nbsp;000&nbsp;₽ · 8 — 16&nbsp;000&nbsp;₽ · 10 — 20&nbsp;000&nbsp;₽ · 12 — 24&nbsp;000&nbsp;₽</li>
+    <li><b>Русский язык.</b> 4 — 10&nbsp;000&nbsp;₽ · 8 — 20&nbsp;000&nbsp;₽ · 10 — 25&nbsp;000&nbsp;₽ · 12 — 30&nbsp;000&nbsp;₽</li>
+    <li><b>Английский язык.</b> 4 — 8&nbsp;000&nbsp;₽ · 8 — 16&nbsp;000&nbsp;₽ · 10 — 20&nbsp;000&nbsp;₽ · 12 — 24&nbsp;000&nbsp;₽</li>
+  </ul>
+  <p>Если у преподавателя нет своей цены, при оплате берётся цена предмета. Своя цена, если её задал администратор, показывается до оплаты и записывается в заказ.</p>
+</div>
 
     <nav class="legal-links" aria-label="Документы школы"><a href="/offer.html">Договор-оферта</a><a href="/services.html">Как проходят занятия</a><a href="/prices.html">Цены</a><a href="/payment-methods.html">Способы оплаты</a><a href="/refund.html">Возврат</a><a href="/privacy.html">Персональные данные</a><a href="/contacts.html">Контакты и реквизиты</a></nav>
     <aside class="seller-requisites">
@@ -58,5 +52,6 @@
     <nav class="footer-legal"><a href="/offer.html">Договор-оферта</a><a href="/services.html">Как проходят занятия</a><a href="/prices.html">Цены</a><a href="/payment-methods.html">Способы оплаты</a><a href="/refund.html">Возврат</a><a href="/privacy.html">Персональные данные</a><a href="/contacts.html">Контакты и реквизиты</a></nav>
     <p class="footer-requisites">Исполнитель: Охотская Юлия Игоревна, самозанятый (НПД). ИНН 780544594889. Санкт-Петербург. Телефон <a href="tel:+79502220175">+7 950 222-01-75</a>. Почта <a href="mailto:bezrukovn59@gmail.com">bezrukovn59@gmail.com</a>. Бренд: NG Education.</p>
   </footer>
+  <script src="festive.js"></script>
 </body>
 </html>

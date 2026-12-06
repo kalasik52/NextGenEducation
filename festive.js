@@ -46,7 +46,7 @@
   function tilt() {
     if (reduce || !window.matchMedia('(pointer: fine)').matches) return;
     document.addEventListener('pointermove', (event) => {
-      const card = event.target.closest?.('.subject-card, .price-card-public, .review-card');
+      const card = event.target.closest?.('.subject-card, .price-card-public, .review-card, .subject-price-card');
       document.querySelectorAll('.is-tilting').forEach((item) => {
         if (item !== card) {
           item.classList.remove('is-tilting');
