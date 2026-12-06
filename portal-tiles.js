@@ -851,6 +851,7 @@
     const right = rightHost.querySelector('.tiles-sheet');
     if (left) state.root.querySelector('#deskL').append(...left.childNodes);
     if (right) state.root.querySelector('#deskR').append(...right.childNodes);
+    bind(api, state);
   }
 
   function show(api, state) {
