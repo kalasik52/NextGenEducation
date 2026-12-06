@@ -125,3 +125,67 @@ body.tiles-on .dash-main{padding:0;background:transparent}
 @media(min-width:900px){
   .v1-split{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
 }
+
+/* Мягкий отклик кнопок кабинета. Подъём только там, где есть настоящий курсор. */
+.tiles-app button,
+.tiles-app .tile,
+.tiles-app .v1-pill,
+.tiles-app .more-list button,
+.v1call .cbtn{
+  transition:transform .2s ease,box-shadow .2s ease,filter .2s ease,background-color .2s ease,border-color .2s ease
+}
+.tiles-app button:disabled,
+.tiles-app button.off,
+.tiles-app .off{
+  transform:none
+}
+.tiles-app button:active:not(:disabled):not(.off),
+.tiles-app .v1-pill:active,
+.v1call .cbtn:active{
+  transform:translateY(1px) scale(.985)
+}
+.tiles-app .gold:active:not(:disabled){box-shadow:0 3px 0 #a98a45}
+@media (hover:hover) and (pointer:fine){
+  .tiles-app .tile:hover:not(:disabled){
+    transform:translateY(-4px);
+    box-shadow:0 22px 34px rgba(0,0,0,.42),inset 0 2px 0 rgba(255,255,255,.4),inset 0 -8px 16px rgba(0,0,0,.18);
+    filter:brightness(1.05)
+  }
+  .tiles-app .tiles-cta:hover:not(:disabled):not(.off),
+  .tiles-app .tiles-join button:hover:not(:disabled),
+  .tiles-app .more-list button:hover,
+  .tiles-app .v1-kid:hover,
+  .tiles-app .v1-pill:hover{
+    transform:translateY(-2px);
+    filter:brightness(1.05)
+  }
+  .tiles-app .gold:hover:not(:disabled){box-shadow:0 10px 0 #a98a45}
+  .tiles-app .tiles-back:hover,
+  .tiles-app .tiles-kid:hover,
+  .tiles-app button.v1-chip:hover{
+    transform:translateY(-1px);
+    filter:brightness(1.08)
+  }
+  .v1call .cbtn:hover{transform:translateY(-2px) scale(1.04);filter:brightness(1.08)}
+}
+body.tiles-on .small-action{transition:transform .2s ease,background-color .2s ease,box-shadow .2s ease}
+body.tiles-on .small-action:active:not(:disabled){transform:translateY(1px) scale(.985)}
+@media (hover:hover) and (pointer:fine){
+  body.tiles-on .small-action:hover:not(:disabled){transform:translateY(-2px)}
+}
+@media (prefers-reduced-motion:reduce){
+  .tiles-app button,
+  .tiles-app .tile,
+  .tiles-app .v1-pill,
+  .v1call .cbtn{transition:background-color .15s ease,filter .15s ease}
+  .tiles-app button:hover,
+  .tiles-app button:active,
+  .tiles-app .tile:hover,
+  .tiles-app .tile:active,
+  .tiles-app .v1-pill:hover,
+  .tiles-app .v1-pill:active,
+  .v1call .cbtn:hover,
+  .v1call .cbtn:active,
+  body.tiles-on .small-action:hover,
+  body.tiles-on .small-action:active{transform:none}
+}
