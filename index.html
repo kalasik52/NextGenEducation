@@ -12,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="festive.css">
 </head>
 <body>
   <div class="winter-snowfall" aria-hidden="true"><span>❄</span><span>✧</span><span>❄</span><span>·</span><span>✦</span><span>❄</span><span>✧</span><span>❄</span><span>·</span><span>✦</span><span>❄</span><span>✧</span><span>❄</span><span>·</span><span>❄</span><span>✦</span></div>
@@ -20,7 +21,7 @@
     <a class="brand" href="#home" aria-label="NG Education — на главную"><img class="brand-logo" src="assets/ng-logo.jpg" alt="Логотип NG Education"><span class="brand-name">NG EDUCATION</span></a>
     <button class="menu-toggle" id="menuToggle" aria-label="Открыть меню" aria-expanded="false"><span></span><span></span></button>
     <nav class="nav" id="nav">
-      <a href="#about">О Next Gen Education</a><a href="#origin">Наша идея</a><a href="#subjects">Направления</a><a href="#approach">Как учим</a>
+      <a href="#about">О Next Gen Education</a><a href="#origin">Наша идея</a><a href="#subjects">Направления</a><a href="#prices">Цены</a><a href="#approach">Как учим</a>
       <a href="#reviews">Отзывы</a><a href="#faq">Вопросы</a>
       <a class='nav-cta' href='/portal'>Личный кабинет <span>↗</span></a>
       <a class='nav-cta' href='/portal#request'>Записаться <span>↗</span></a>
@@ -37,7 +38,7 @@
       <div class="hero-orb orb-one"></div><div class="hero-orb orb-two"></div>
       <div class="hero-content reveal">
         <div class="winter-hero-badge"><span>✦</span> НОВОГОДНИЙ СЕЗОН В NG EDUCATION <span>❄</span></div>
-        <div class="eyebrow"><span class="eyebrow-dot"></span> ОНЛАЙН И ОФЛАЙН • ДЛЯ ЛЮБОГО ВОЗРАСТА</div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span> ТОЛЬКО ОНЛАЙН • 60 МИНУТ • ДЛЯ ЛЮБОГО ВОЗРАСТА</div>
         <h1>Учим <span class="gradient-text">решать,</span><br>а не зубрить<span class="hero-star">✳</span></h1>
         <p class="hero-lead">Помогаем ученикам любого возраста разобраться в предметах, поверить в свои силы и увидеть, что учиться может быть интересно.</p>
         <div class="hero-actions">
@@ -47,6 +48,8 @@
         <div class="hero-note"><span class="avatars"><i>М</i><i>А</i><i>Е</i></span><span>Внимание к каждому ученику<br><b>и понятный путь к результату</b></span></div>
       </div>
       <div class="hero-visual reveal delay-2">
+        <div class="hero-canvas" id="heroCanvas" aria-hidden="true"></div>
+        <div class="hero-tree" data-tree="hero"></div>
         <div class="winter-orbit" aria-hidden="true"><span>✦</span><span>❄</span><span>✧</span><span>❄</span></div>
         <div class="visual-glow"></div>
         <div class="floating-card card-top"><span class="mini-icon purple">✦</span><div><b>Понимание</b><small>важнее зубрёжки</small></div></div>
@@ -69,16 +72,16 @@
     </div></section>
 
     <section class="section about-section" id="about">
-      <div class="section-kicker reveal">01 / О NEXT GEN EDUCATION</div>
+      <div class="section-kicker reveal">О NEXT GEN EDUCATION</div>
       <div class="about-grid">
         <div class="reveal"><h2>Учёба, в которой<br><span class="serif-accent">всё становится</span><br>понятнее.</h2></div>
-        <div class="about-copy reveal delay-1"><p class="large-copy">NG Education — пространство поддержки и развития для дошкольников, школьников и взрослых.</p><p>Мы не стремимся просто пройти тему побыстрее. Нам важно, чтобы каждый ученик понял логику, научился самостоятельно рассуждать и не боялся задавать вопросы.</p><a class="text-link" href="#approach">Узнать о нашем подходе <span>↗</span></a></div>
+        <div class="about-copy reveal delay-1"><p class="large-copy">NG Education — пространство поддержки и развития для дошкольников, школьников и взрослых.</p><p>Занятия проходят только онлайн и длятся 60 минут: математика, английский и русский язык.</p><p>Мы не стремимся просто пройти тему побыстрее. Нам важно, чтобы каждый ученик понял логику, научился самостоятельно рассуждать и не боялся задавать вопросы.</p><a class="text-link" href="#approach">Узнать о нашем подходе <span>↗</span></a></div>
       </div>
 </section>
 
     <section class="section origin-section" id="origin">
       <div class="origin-frame reveal origin-frame-refined">
-        <div class="origin-top"><span class="origin-monogram">NGE</span><span class="origin-index">I / V</span></div>
+        <div class="origin-top"><span class="origin-monogram">NGE</span></div>
         <div class="section-kicker">НАША ИДЕЯ</div>
         <h2>Почему появился<br><span class="serif-accent">Next Gen Education?</span></h2>
         <div class="gold-rule"><i></i></div>
@@ -94,23 +97,23 @@
     </section>
 
     <section class="section subjects-section" id="subjects">
-      <div class="section-kicker reveal">02 / НАПРАВЛЕНИЯ</div>
+      <div class="section-kicker reveal">НАПРАВЛЕНИЯ</div>
       <div class="section-heading reveal"><h2>Сильная база<br><span class="serif-accent">по важным предметам.</span></h2><p>Помогаем разобраться в школьной программе и закрепить знания без скучной зубрёжки.</p></div>
       <div class="subject-grid">
         <article class="subject-card math-card reveal" tabindex="0">
-          <div class="subject-top"><span>01 / ЛОГИКА</span><span class="subject-icon">∑</span></div>
+          <div class="subject-top"><span>ЛОГИКА</span><span class="subject-icon">∑</span></div>
           <div class="subject-art math-art"><span>×</span><span>÷</span><span>+</span><span>=</span><i>π</i></div>
           <div><h3>Математика</h3><p>Разбираем сложные темы на простых примерах, тренируем логику и уверенность в решении задач.</p></div>
           <a href="#contact" class="subject-link">Хочу разобраться <span>↗</span></a>
         </article>
         <article class="subject-card english-card reveal delay-1" tabindex="0">
-          <div class="subject-top"><span>02 / ЯЗЫК</span><span class="subject-icon">Aa</span></div>
+          <div class="subject-top"><span>ЯЗЫК</span><span class="subject-icon">Aa</span></div>
           <div class="subject-art english-art"><span>Hello!</span><i>Bonjour</i><b>Hola</b></div>
           <div><h3>Английский язык</h3><p>Пополняем словарный запас, учимся понимать речь и использовать язык в понятных ситуациях.</p></div>
           <a href="#contact" class="subject-link">Start learning <span>↗</span></a>
         </article>
         <article class="subject-card russian-card reveal delay-2" tabindex="0">
-          <div class="subject-top"><span>03 / ГРАМОТНОСТЬ</span><span class="subject-icon">АЯ</span></div>
+          <div class="subject-top"><span>ГРАМОТНОСТЬ</span><span class="subject-icon">АЯ</span></div>
           <div class="subject-art russian-art"><span>« »</span><i>Ё</i><b>—</b></div>
           <div><h3>Русский язык</h3><p>Изучаем правила, развиваем грамотную письменную и устную речь, учимся писать увереннее.</p></div>
           <a href="#contact" class="subject-link">Хочу учиться <span>↗</span></a>
@@ -138,7 +141,7 @@
 
     <section class="approach-section section" id="approach">
       <div class="approach-decoration">NG<span>✳</span></div>
-      <div class="section-kicker light-kicker reveal">03 / НАШ ПОДХОД</div>
+      <div class="section-kicker light-kicker reveal">НАШ ПОДХОД</div>
       <div class="approach-grid">
         <div class="reveal"><h2>Не просто<br>объясняем.<br><span class="serif-accent">Помогаем понять.</span></h2><p class="approach-intro">Каждый ребёнок учится по-своему. Поэтому мы создаём спокойную атмосферу, где можно ошибаться, пробовать и постепенно двигаться вперёд.</p><a class="button button-light" href="#contact">Обсудить занятия <span>↗</span></a></div>
         <div class="steps reveal delay-1">
@@ -158,7 +161,7 @@
       </div>
     </section>
 <section class="section reviews-section" id="reviews">
-      <div class="section-kicker reveal">04 / ОТЗЫВЫ</div>
+      <div class="section-kicker reveal">ОТЗЫВЫ</div>
       <div class="reviews-heading reveal"><h2>Добрые слова —<br><span class="serif-accent">лучшая мотивация.</span></h2><div class="review-controls"><button id="prevReview" aria-label="Предыдущий отзыв">←</button><button id="nextReview" aria-label="Следующий отзыв">→</button></div></div>
       <div class="reviews-track" id="reviewsTrack">
         <article class="review-card"><div class="stars">★★★★★</div><p>«Ребёнку стало намного спокойнее заниматься математикой. Нравится, что преподаватель объясняет разными способами и не торопит».</p><div class="review-author"><span class="review-avatar avatar-a">М</span><div><b>Мария</b><small>мама ученика</small></div></div></article>
@@ -170,7 +173,7 @@
     </section>
 
     <section class="faq-section section" id="faq">
-      <div class="section-kicker reveal">05 / ВОПРОСЫ</div>
+      <div class="section-kicker reveal">ВОПРОСЫ</div>
       <div class="faq-grid"><div class="reveal"><h2>Остались<br><span class="serif-accent">вопросы?</span></h2><p class="muted">Если хотите узнать подробности, напишите нам — ответим на вопросы и поможем подобрать подходящий формат.</p></div>
         <div class="faq-list reveal delay-1">
           <details><summary>С кем вы занимаетесь?<span>+</span></summary><p>Мы занимаемся с дошкольниками, школьниками и взрослыми. Программу и темп подбираем с учётом возраста, уровня подготовки и целей ученика.</p></details>
@@ -181,10 +184,31 @@
       </div>
     </section>
 
+    <section class="section prices-section" id="prices">
+      <div class="section-kicker reveal">СТОИМОСТЬ</div>
+      <div class="section-heading reveal"><h2>Цена занятия зависит<br><span class="serif-accent">от преподавателя.</span></h2><p>Пакеты на 4, 8, 10 и 12 занятий считаются как цена урока × число занятий. Свой пакет преподаватель собирает отдельно.</p></div>
+      <div class="price-range reveal"><span>Математика: от [минимальная цена] ₽</span><span>Английский: от [минимальная цена] ₽</span><span>Русский язык: от [минимальная цена] ₽</span></div>
+      <div data-price-board>
+        <div class="price-board">
+          <article class="price-card-public">
+            <h3>Преподаватель</h3>
+            <p>1 занятие — <b>[цена преподавателя за 1 занятие] ₽</b>. Настоящие карточки преподавателей появятся здесь, когда администратор укажет цены.</p>
+            <ul>
+              <li><span>4 занятия</span><b>[цена × 4] ₽</b></li>
+              <li><span>8 занятий</span><b>[цена × 8] ₽</b></li>
+              <li><span>10 занятий</span><b>[цена × 10] ₽</b></li>
+              <li><span>12 занятий</span><b>[цена × 12] ₽</b></li>
+            </ul>
+          </article>
+        </div>
+      </div>
+      <p class="price-note">Итог фиксируется в момент оплаты и зависит от выбранного преподавателя. <a href="/prices.html">Подробные цены</a></p>
+    </section>
+
     <section class="contact-section section" id="contact">
       <div class="contact-shape shape-a"></div><div class="contact-shape shape-b"></div>
       <div class="contact-inner reveal">
-        <div class="section-kicker light-kicker">06 / СДЕЛАЕМ ПЕРВЫЙ ШАГ</div>
+        <div class="section-kicker light-kicker">СДЕЛАЕМ ПЕРВЫЙ ШАГ</div>
         <h2>Готовы учиться<br><span class="serif-accent">с интересом?</span></h2>
         <p>По всем вопросам пишите нам во ВКонтакте — обсудим ваши задачи и подберём подходящий формат занятий.</p>
         <div class="contact-actions">
@@ -196,9 +220,25 @@
       </div>
     </section>
   </main>
-  <footer class="footer"><a class="brand" href="#home"><img class="brand-logo footer-logo" src="assets/ng-logo.jpg" alt="Логотип NG Education"><span class="brand-name">NG EDUCATION<span class="brand-dot">.</span></span></a><span>© <span id="year"></span> NG Education · Зимний сезон 2026/27</span><a href="#home">Наверх ↑</a></footer>
+  <footer class="footer">
+    <a class="brand" href="#home"><img class="brand-logo footer-logo" src="assets/ng-logo.jpg" alt="Логотип NG Education"><span class="brand-name">NG EDUCATION<span class="brand-dot">.</span></span></a>
+    <nav class="footer-legal" aria-label="Документы">
+      <a href="/offer.html">Договор-оферта</a>
+      <a href="/services.html">Как проходят занятия</a>
+      <a href="/prices.html">Цены</a>
+      <a href="/payment-methods.html">Способы оплаты</a>
+      <a href="/refund.html">Возврат</a>
+      <a href="/privacy.html">Персональные данные</a>
+      <a href="/contacts.html">Контакты и реквизиты</a>
+    </nav>
+    <p class="footer-requisites">Продавец: [ФИО или полное наименование]. ИНН [ИНН]. [ОГРН / ОГРНИП или статус «самозанятый»]. [город]. Телефон [телефон]. Почта [email].</p>
+    <span>© <span id="year"></span> NG Education · Зимний сезон 2026/27</span><a href="#home">Наверх ↑</a>
+  </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
   <script src="script.js"></script>
+  <script src="festive.js"></script>
+  <script src="prices.js"></script>
 </body>
 </html>
-<script async src="/.netlify/scripts/hud?variant=public" data-nf-variant="public" data-netlify-site-id="f1dd7e08-2092-4191-95d3-4a069ffe48bd" data-app-host="app.netlify.com" data-account-tier="personal"></script>

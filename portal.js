@@ -4,7 +4,8 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const BUCKET = 'ng-education-files';
-  // Payment screens are intentionally preview-only until Robokassa approval and server setup are complete.
+  // Оплата выключена, пока владелец не включит тестовый режим.
+  // Чтобы открыть кнопку, поставьте false и задайте переменные сервера из README.
   const PAYMENT_PREVIEW_MODE = true;
   const configReady = window.supabase && window.NG_SUPABASE_URL && window.NG_SUPABASE_ANON_KEY &&
     /^https:\/\//.test(window.NG_SUPABASE_URL) &&
@@ -243,6 +244,8 @@
     if (!ensureClient()) return;
     const { data: { user }, error } = await db.auth.getUser();
     if (error || !user) {
+      const preview = new URLSearchParams(location.search).get('preview');
+      if (preview && window.NGPatch?.renderPreview?.(preview)) return;
       authView.hidden = false;
       dashboardView.hidden = true;
       $('#logoutBtn').hidden = true;
@@ -311,13 +314,28 @@
     if (paymentReturn === 'success') notify('Вы вернулись из Robokassa. Подтверждение оплаты поступит автоматически.');
     else if (paymentReturn === 'failed') notify('Оплата не завершена. Заказ можно повторить в разделе «Оплата».', true);
     if (paymentReturn) { const cleanUrl = new URL(location.href); cleanUrl.searchParams.delete('payment'); history.replaceState({}, '', cleanUrl); }
+    if (window.NGPatch?.mount) window.NGPatch.mount(ngApi());
   }
 
   const sectionTitles = {
-    overview: 'Обзор', schedule: 'Расписание', homework: 'Домашние задания', grades: 'Оценки',
-    attendance: 'Посещаемость', subscriptions: 'Абонементы', tests: 'Тесты', messages: 'Сообщения',
-    applications: 'Заявки', management: 'Управление', profile: 'Профиль', payments: 'Оплата и финансы'
+    overview: 'Сегодня', schedule: 'Расписание', homework: 'Задания', grades: 'Оценки',
+    attendance: 'Посещаемость', subscriptions: 'Баланс занятий', tests: 'Тесты', messages: 'Сообщения',
+    applications: 'Заявки', management: 'Пользователи', profile: 'Профиль', payments: 'Оплата',
+    notifications: 'Уведомления', family: 'Дети', packages: 'Пакеты и цены'
   };
+
+  function ngApi() {
+    return {
+      db, esc, notify, fmtDate, fmtDay, isAdmin, isTeacher, isStudent, isParent,
+      get user() { return currentUser; },
+      get profile() { return currentProfile; },
+      rows, personName, subjectName, getProfiles, getSubjects, profilesByRole,
+      getAssignableStudents, getAssignableTeachers, heading, empty, card, foldCard, tableList,
+      renderSection, signedUrl, uploadFile, roleNames, statusNames, personSelect, subjectOptions,
+      subjects: () => subjectsCache,
+      PAYMENT_PREVIEW_MODE,
+    };
+  }
 
   async function rows(table, order = 'created_at', limit = 100) {
     let query = db.from(table).select('*');
@@ -356,7 +374,10 @@
     }
     root.innerHTML = heading(sectionTitles[section] || 'Кабинет', 'Загружаем ваш раздел…');
     try {
-      if (section === 'overview') await renderOverview(root);
+      if (section === 'notifications' && window.NGPatch?.renderNotifications) await window.NGPatch.renderNotifications(ngApi(), root);
+      else if (section === 'family' && window.NGPatch?.renderFamily) await window.NGPatch.renderFamily(ngApi(), root);
+      else if (section === 'packages' && window.NGPatch?.renderPackages) await window.NGPatch.renderPackages(ngApi(), root);
+      else if (section === 'overview') await renderOverview(root);
       else if (section === 'schedule') await renderSchedule(root);
       else if (section === 'homework') await renderHomework(root);
       else if (section === 'grades') await renderGrades(root);
@@ -374,6 +395,7 @@
   }
 
   async function renderOverview(root) {
+    if (window.NGPatch?.renderOverview) return window.NGPatch.renderOverview(ngApi(), root);
     const [lessons, homework, grades, subscriptions] = await Promise.all([
       rows('lessons', 'starts_at'), rows('homework', 'created_at'), rows('grades', 'created_at'), rows('subscriptions', 'purchased_at')
     ]);
@@ -427,6 +449,7 @@
   }
 
   async function renderSchedule(root) {
+    if (window.NGPatch?.renderSchedule) return window.NGPatch.renderSchedule(ngApi(), root);
     const lessons = await rows('lessons', 'starts_at');
     let form = '';
     if (isAdmin() || isTeacher()) {
@@ -477,6 +500,7 @@
   }
 
   async function renderHomework(root) {
+    if (window.NGPatch?.renderHomework) return window.NGPatch.renderHomework(ngApi(), root);
     const [homework, submissions] = await Promise.all([rows('homework'), rows('homework_submissions', 'submitted_at')]);
     const teacherMode = isTeacher() || isAdmin();
     let createForm = '';
@@ -619,6 +643,7 @@
   }
 
   async function renderAttendance(root) {
+    if (window.NGPatch?.renderAttendance) return window.NGPatch.renderAttendance(ngApi(), root);
     const attendance = await rows('attendance');
     const lessons = await rows('lessons', 'starts_at');
     const form = (isTeacher() || isAdmin()) ? foldCard('Отметить посещаемость', `<form id="attendanceForm" class="dash-form">
@@ -669,6 +694,7 @@
       });
       if (error) notify(error.message, true); else { notify('Абонемент добавлен.'); renderSection('subscriptions'); }
     });
+    if (window.NGPatch?.afterSubscriptions) await window.NGPatch.afterSubscriptions(ngApi(), root);
   }
 
   async function renderTests(root) {
@@ -976,6 +1002,7 @@
       const { error } = await db.from('teacher_subjects').insert({ teacher_id: fd.get('teacher_id'), subject_id: fd.get('subject_id') });
       if (error) notify(error.message, true); else { notify('Предмет назначен преподавателю.'); renderSection('management'); }
     });
+    if (window.NGPatch?.afterManagement) await window.NGPatch.afterManagement(ngApi(), root);
   }
 
   const rub = value => `${new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value || 0))} ₽`;
@@ -1037,6 +1064,7 @@
   }
 
   async function renderPayments(root) {
+    if (window.NGPatch?.renderPayments) return window.NGPatch.renderPayments(ngApi(), root);
     if (PAYMENT_PREVIEW_MODE) { await renderPaymentsPreview(root); return; }
     const [productsResult, ordersResult, settingsResult, creditsResult] = await Promise.all([
       db.from('ng_payment_products').select('*').order('sort_order').order('name'),
@@ -1284,6 +1312,9 @@
     });
   }
 
+  const earlyPreview = new URLSearchParams(location.search).get('preview');
+  if (earlyPreview) window.NGPatch?.renderPreview?.(earlyPreview);
+
   if (db) {
     populateSubjectSelects();
     db.auth.onAuthStateChange((_event, session) => {
@@ -1295,6 +1326,9 @@
     });
     loadSession();
   } else {
-    $('#loginNote').textContent = 'Подключите Supabase: укажите Project URL и публичный publishable/anon key в supabase-config.js.';
+    const preview = new URLSearchParams(location.search).get('preview');
+    if (!(preview && window.NGPatch?.renderPreview?.(preview))) {
+      $('#loginNote').textContent = 'Подключите Supabase: укажите Project URL и публичный publishable/anon key в supabase-config.js.';
+    }
   }
 })();
