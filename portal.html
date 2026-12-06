@@ -3,15 +3,12 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0d3025"><title>Личный кабинет — NG Education</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Gelasio:wght@600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="festive.css"><link rel="stylesheet" href="portal-tiles.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
 </head>
 <body class="portal-body">
 <div class="winter-snowfall" aria-hidden="true"><span>❄</span><span>✧</span><span>❄</span><span>·</span><span>✦</span><span>❄</span><span>✧</span><span>❄</span><span>·</span><span>✦</span><span>❄</span><span>✧</span><span>❄</span><span>·</span><span>❄</span><span>✦</span></div>
-<header class="site-header portal-header"><a class='brand' href='/'><img class="brand-logo" src="assets/ng-logo.jpg" alt="NG Education"><span class="brand-name">NG EDUCATION</span></a><div class="portal-head-actions"><div id="notifyBell"></div><span class="header-winter-note" aria-label="Зимний сезон">❄ Зима 2026/27</span><a class='back-site' href='/'>← На сайт</a><button class="button button-primary" id="logoutBtn" hidden>Выйти</button></div></header>
+<header class="site-header portal-header"><a class='brand' href='/'><picture><source srcset="assets/ng-logo.webp" type="image/webp"><img class="brand-logo" src="assets/ng-logo.jpg" alt="NG Education"></picture><span class="brand-name">NG EDUCATION</span></a><div class="portal-head-actions"><div id="notifyBell"></div><span class="header-winter-note" aria-label="Зимний сезон">❄ Зима 2026/27</span><a class='back-site' href='/'>← На сайт</a><button class="button button-primary" id="logoutBtn" hidden>Выйти</button></div></header>
 <div class="portal-seasonal-strip"><span aria-hidden="true">✦</span><b>Зимний сезон 2026/27</b><span>Учиться, расти и отмечать свои достижения</span><span class="portal-seasonal-sparkle" aria-hidden="true">❄ ✧ ❄</span></div>
 <main class="portal-wrap">
   <section id="authView" class="auth-layout">
@@ -50,7 +47,7 @@
 </main>
 <div class="portal-toast" id="portalToast" role="status"></div>
 <footer class="portal-footer">
-  <a class='portal-footer-brand' href='/'><img src="assets/ng-logo.jpg" alt="NG Education"><b>NG EDUCATION</b></a>
+  <a class='portal-footer-brand' href='/'><picture><source srcset="assets/ng-logo.webp" type="image/webp"><img src="assets/ng-logo.jpg" alt="NG Education"></picture><b>NG EDUCATION</b></a>
   <nav class="footer-legal" aria-label="Документы">
     <a href="/offer.html">Оферта</a>
     <a href="/services.html">Занятия</a>
@@ -64,8 +61,10 @@
   <span>© <span id="portalYear"></span> NG Education · Зимний сезон 2026/27</span>
   <a href='/'>На главный сайт ↗</a>
 </footer>
-<script src="festive.js"></script>
-<script src="portal-tiles.js"></script>
-<script src="portal-patch.js"></script>
-<script src="portal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="supabase-config.js" defer></script>
+<script src="festive.js" defer></script>
+<script src="portal-tiles.js" defer></script>
+<script src="portal-patch.js" defer></script>
+<script src="portal.js" defer></script>
 </body></html>

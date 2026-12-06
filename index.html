@@ -8,9 +8,7 @@
   <link rel="canonical" href="https://ngeducation-school.netlify.app/">
   <meta name="description" content="NG Education — занятия для дошкольников, школьников и взрослых. Индивидуальный подход, понятные объяснения и поддержка.">
   <title>NG Education — учим решать, а не зубрить</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="festive.css">
 </head>
@@ -18,7 +16,7 @@
   <div class="winter-snowfall" aria-hidden="true"><span>❄</span><span>✧</span><span>❄</span><span>·</span><span>✦</span><span>❄</span><span>✧</span><span>❄</span><span>·</span><span>✦</span><span>❄</span><span>✧</span><span>❄</span><span>·</span><span>❄</span><span>✦</span></div>
   <div class="progress" id="progress"></div>
   <header class="site-header">
-    <a class="brand" href="#home" aria-label="NG Education — на главную"><img class="brand-logo" src="assets/ng-logo.jpg" alt="Логотип NG Education"><span class="brand-name">NG EDUCATION</span></a>
+    <a class="brand" href="#home" aria-label="NG Education — на главную"><picture><source srcset="assets/ng-logo.webp" type="image/webp"><img class="brand-logo" src="assets/ng-logo.jpg" alt="Логотип NG Education"></picture><span class="brand-name">NG EDUCATION</span></a>
     <button class="menu-toggle" id="menuToggle" aria-label="Открыть меню" aria-expanded="false"><span></span><span></span></button>
     <nav class="nav" id="nav">
       <a href="#about">О Next Gen Education</a><a href="#origin">Наша идея</a><a href="#subjects">Направления</a><a href="#prices">Цены</a><a href="#approach">Как учим</a>
@@ -229,7 +227,7 @@
     </section>
   </main>
   <footer class="footer">
-    <a class="brand" href="#home"><img class="brand-logo footer-logo" src="assets/ng-logo.jpg" alt="Логотип NG Education"><span class="brand-name">NG EDUCATION<span class="brand-dot">.</span></span></a>
+    <a class="brand" href="#home"><picture><source srcset="assets/ng-logo.webp" type="image/webp"><img class="brand-logo footer-logo" src="assets/ng-logo.jpg" alt="Логотип NG Education"></picture><span class="brand-name">NG EDUCATION<span class="brand-dot">.</span></span></a>
     <nav class="footer-legal" aria-label="Документы">
       <a href="/offer.html">Договор-оферта</a>
       <a href="/services.html">Как проходят занятия</a>
@@ -243,9 +241,7 @@
     <span>© <span id="year"></span> NG Education · Зимний сезон 2026/27</span><a href="#home">Наверх ↑</a>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js"></script>
-  <script src="script.js"></script>
-  <script src="festive.js"></script>
+  <script src="script.js" defer></script>
+  <script src="festive.js" defer></script>
 </body>
 </html>

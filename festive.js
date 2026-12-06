@@ -77,58 +77,10 @@
     }, { passive: true });
   }
 
-  function hero3d() {
-    const host = document.querySelector('#heroCanvas');
-    if (!host || reduce || window.matchMedia('(max-width: 800px)').matches) return;
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js';
-    script.async = true;
-    script.onerror = () => host.replaceChildren();
-    script.onload = () => {
-      try {
-      if (!window.THREE) return;
-      const THREE = window.THREE;
-      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-      renderer.setSize(host.clientWidth || 280, host.clientHeight || 360);
-      host.replaceChildren(renderer.domElement);
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(38, (host.clientWidth || 280) / (host.clientHeight || 360), 0.1, 20);
-      camera.position.z = 6;
-      const group = new THREE.Group();
-      const gold = new THREE.MeshStandardMaterial({ color: 0xe7c87a, metalness: 0.65, roughness: 0.28 });
-      const green = new THREE.MeshStandardMaterial({ color: 0x1d6a45, roughness: 0.55 });
-      [[-1.2, 0.8, 0], [1.1, -0.4, -0.6], [0.2, 1.3, -1]].forEach(([x, y, z], index) => {
-        const mesh = new THREE.Mesh(index === 2 ? new THREE.ConeGeometry(0.38, 0.9, 7) : new THREE.SphereGeometry(0.28, 18, 14), index === 1 ? green : gold);
-        mesh.position.set(x, y, z);
-        group.add(mesh);
-      });
-      scene.add(group);
-      scene.add(new THREE.AmbientLight(0xfff4dd, 0.85));
-      const lamp = new THREE.PointLight(0xffe7ad, 8, 12);
-      lamp.position.set(2, 2, 3);
-      scene.add(lamp);
-      let frame = 0;
-      const draw = () => {
-        frame = requestAnimationFrame(draw);
-        if (document.hidden) return;
-        group.rotation.y += 0.004;
-        group.rotation.x = Math.sin(performance.now() / 1800) * 0.08;
-        renderer.render(scene, camera);
-      };
-      draw();
-      host.dataset.stop = '1';
-      window.addEventListener('pagehide', () => cancelAnimationFrame(frame), { once: true });
-      } catch { host.replaceChildren(); }
-    };
-    document.head.appendChild(script);
-  }
-
   const year = document.querySelector('#portalYear');
   if (year && !year.textContent) year.textContent = String(new Date().getFullYear());
   paint(document);
   tilt();
   parallax();
-  hero3d();
   window.NGFestive = { paint, treeMarkup };
 })();

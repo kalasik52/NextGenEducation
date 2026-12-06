@@ -157,7 +157,7 @@
       });
       const next = today.find((lesson) => canJoin(lesson)) || today.find((lesson) => new Date(lesson.starts_at) > Date.now() - 3600000);
       const joinable = next && canJoin(next);
-      root.innerHTML = `<div class="tiles-app"><div class="tiles-home">${snow()}<div><header class="tiles-bar"><img class="tiles-logo" src="assets/ng-logo.jpg" alt=""><span class="tiles-brand">NG EDUCATION</span></header><div class="tiles-hi"><h1>${hello(api)}</h1><p class="tiles-sub">Что делаем?</p></div><div class="tiles-stage"><div class="tiles-glow"></div><div class="tiles-tree">${TREE}</div></div></div><div class="tiles-grid">
+      root.innerHTML = `<div class="tiles-app"><div class="tiles-home">${snow()}<div><header class="tiles-bar"><picture><source srcset="assets/ng-logo.webp" type="image/webp"><img class="tiles-logo" src="assets/ng-logo.jpg" alt=""></picture><span class="tiles-brand">NG EDUCATION</span></header><div class="tiles-hi"><h1>${hello(api)}</h1><p class="tiles-sub">Что делаем?</p></div><div class="tiles-stage"><div class="tiles-glow"></div><div class="tiles-tree">${TREE}</div></div></div><div class="tiles-grid">
         <button type="button" class="tile t1" data-open="today"><span class="ib">▦</span><b>Уроки сегодня</b><span class="s">${today.length ? `${today.length} на сегодня` : 'Сегодня уроков нет'}</span></button>
         <button type="button" class="tile t2" data-open="schedule"><span class="ib">✎</span><b>Занятия</b><span class="s">${next ? api.esc(api.fmtDate(next.starts_at)) : 'Дальше по расписанию'}</span></button>
         <button type="button" class="tile t4" data-open="more"><span class="ib">☺</span><b>Ещё</b><span class="s">Оценки, тесты, домашка</span></button>
@@ -174,7 +174,7 @@
     const kid = child ? `<span class="tiles-kid"><button type="button" data-open="family">${api.esc(child.full_name)}</button></span>` : '';
     const joinable = next && canJoin(next);
     const familyTile = role === 'parent' ? `<button type="button" class="tile t4" data-open="family"><span class="ib">☺</span><b>Семья</b><span class="s">${kids.length ? kids.map((item) => api.esc(item.full_name.split(' ')[0])).join(' · ') : 'Добавить ребёнка'}</span></button>` : '';
-    root.innerHTML = `<div class="tiles-app"><div class="tiles-home">${snow()}<div><header class="tiles-bar"><img class="tiles-logo" src="assets/ng-logo.jpg" alt=""><span class="tiles-brand">NG EDUCATION</span>${role === 'parent' ? kid : ''}</header><div class="tiles-hi"><h1>${hello(api)}</h1><p class="tiles-sub">Что делаем?</p></div><div class="tiles-stage"><div class="tiles-glow"></div><div class="tiles-tree">${TREE}</div></div></div><div class="tiles-grid">
+    root.innerHTML = `<div class="tiles-app"><div class="tiles-home">${snow()}<div><header class="tiles-bar"><picture><source srcset="assets/ng-logo.webp" type="image/webp"><img class="tiles-logo" src="assets/ng-logo.jpg" alt=""></picture><span class="tiles-brand">NG EDUCATION</span>${role === 'parent' ? kid : ''}</header><div class="tiles-hi"><h1>${hello(api)}</h1><p class="tiles-sub">Что делаем?</p></div><div class="tiles-stage"><div class="tiles-glow"></div><div class="tiles-tree">${TREE}</div></div></div><div class="tiles-grid">
       <button type="button" class="tile t1" data-open="schedule"><span class="ib">▦</span><b>Занятия</b><span class="s">${next ? api.esc(api.fmtDate(next.starts_at)) : 'Пока нет уроков'}</span></button>
       <button type="button" class="tile t2" data-open="homework"><span class="ib">✎</span>${todo.length ? `<span class="bd">${todo.length}</span>` : ''}<b>Домашка</b><span class="s">${todo.length ? `${todo.length} нужно сдать` : 'Новых заданий нет'}</span></button>
       <button type="button" class="tile t3" data-open="balance"><span class="ib">₽</span><b>Баланс</b><span class="s">Осталось ${left}</span></button>
@@ -328,7 +328,7 @@
 
   function paintAdmin(api, state) {
     const name = firstName(api?.profile);
-    state.root.innerHTML = `<div class="tiles-app"><div class="tiles-home">${snow()}<div><header class="tiles-bar"><img class="tiles-logo" src="assets/ng-logo.jpg" alt=""><span class="tiles-brand">NG EDUCATION</span></header><div class="tiles-hi"><h1>${name ? `Здравствуйте,<br>${api.esc(name)}` : 'Здравствуйте'}</h1><p class="tiles-sub">Дела школы</p></div></div><div class="tiles-grid">
+    state.root.innerHTML = `<div class="tiles-app"><div class="tiles-home">${snow()}<div><header class="tiles-bar"><picture><source srcset="assets/ng-logo.webp" type="image/webp"><img class="tiles-logo" src="assets/ng-logo.jpg" alt=""></picture><span class="tiles-brand">NG EDUCATION</span></header><div class="tiles-hi"><h1>${name ? `Здравствуйте,<br>${api.esc(name)}` : 'Здравствуйте'}</h1><p class="tiles-sub">Дела школы</p></div></div><div class="tiles-grid">
       <button type="button" class="tile t1" data-open="requests"><span class="ib">▣</span><b>Заявки</b><span class="s">Кто хочет заниматься</span></button>
       <button type="button" class="tile t2" data-open="people"><span class="ib">☺</span><b>Люди</b><span class="s">Роли без кодов</span></button>
       <button type="button" class="tile t4" data-open="prices"><span class="ib">★</span><b>Цены</b><span class="s">Предмет и преподаватель</span></button>
