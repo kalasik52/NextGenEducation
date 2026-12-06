@@ -1,0 +1,7 @@
+[build]
+  publish = "."
+
+[[redirects]]
+  from = "/portal"
+  to = "/portal.html"
+  status = 200
