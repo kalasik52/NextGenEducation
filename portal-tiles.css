@@ -43,7 +43,7 @@ body.tiles-on .dash-main{padding:0;background:transparent}
 .tiles-join{position:fixed;left:16px;right:16px;bottom:18px;z-index:8}
 .tiles-join.stack{display:flex;flex-direction:column;gap:8px}
 .tiles-join.stack button{min-height:56px}
-.tiles-app:has(.tiles-join.stack) .tiles-grid{padding-bottom:160px}
+.tiles-app:has(.tiles-join.stack) .tiles-grid{padding-bottom:280px}
 .tiles-join button,.tiles-cta{width:100%;min-height:76px;border:0;border-radius:26px;font-weight:800;font-size:20px;cursor:pointer}
 .tiles-join button small,.tiles-cta small{display:block;font-size:13px;font-weight:700;opacity:.8}
 .gold{background:linear-gradient(#f0d995,#d4b36a);color:#2b2108;box-shadow:0 8px 0 #a98a45}
@@ -73,7 +73,9 @@ body.tiles-on .dash-main{padding:0;background:transparent}
 @media(min-width:900px){
   .tiles-app{min-height:100vh;min-height:100dvh}
   .tiles-home{display:grid;grid-template-columns:minmax(320px,1fr) minmax(420px,1.1fr);gap:24px;padding:28px 44px 140px;align-items:start}
+  .tiles-app:has(.tiles-join.stack) .tiles-home{padding-bottom:240px}
   .tiles-grid{padding:0}
+  .tiles-app:has(.tiles-join.stack) .tiles-grid{padding-bottom:24px}
   .tile{height:240px}
   .tile b{font-size:32px}
   .tiles-tree{position:relative;right:auto;top:auto;margin-top:12px}
@@ -125,6 +127,9 @@ body.tiles-on .dash-main{padding:0;background:transparent}
 .v1call .cbtn.on{background:rgba(255,255,255,.32)}
 .v1call .cbtn.hang{background:linear-gradient(#e86a5d,#c43f33)}
 .v1call .cap{display:block;margin-top:6px;font-size:11px;font-weight:800;text-align:center}
+.v1call .call-fail{position:relative;z-index:4;margin:auto;max-width:420px;background:#fff;color:#17352a;border-radius:22px;padding:22px 20px}
+.v1call .call-fail b{display:block;font:700 26px Gelasio,Georgia,serif;margin-bottom:8px}
+.v1call .call-fail p{margin:0;font-weight:700;line-height:1.4}
 @media(min-width:900px){
   .v1-split,.v1-cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
 }

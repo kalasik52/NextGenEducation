@@ -34,7 +34,7 @@ async function restAsUser(token, path) {
 
 const roomProperties = (exp) => ({
   exp,
-  enable_prejoin_ui: true,
+  enable_prejoin_ui: false,
   enable_screenshare: true,
   enable_chat: true,
   max_participants: 4,

@@ -79,7 +79,8 @@
 
   function watchPractice(api, state) {
     if (state.practiceTimer) clearInterval(state.practiceTimer);
-    if (!api?.db?.auth || !(api.isTeacher?.() || api.isAdmin?.())) return;
+    const canWatch = api?.isTeacher?.() || api?.isAdmin?.() || api?.isStudent?.() || api?.isParent?.();
+    if (!api?.db?.auth || !canWatch) return;
     const tick = async () => {
       if (state.screen !== 'home' && state.screen !== 'practice') {
         clearInterval(state.practiceTimer);
@@ -93,7 +94,8 @@
         const box = state.root.querySelector('#practiceRing');
         if (!box) return;
         const incoming = data.incoming || [];
-        box.innerHTML = incoming.map((call) => `<button type="button" class="gold" data-call="${api.esc(call.peer_id)}" data-name="${api.esc(call.name)}" style="width:100%;min-height:64px;margin:8px 0"><span>${api.esc(call.name)} ждёт в звонке</span><small>Войти в ту же комнату</small></button>`).join('');
+        const student = api.isStudent?.();
+        box.innerHTML = incoming.map((call) => `<button type="button" class="gold" data-call="${api.esc(call.peer_id)}" data-name="${api.esc(call.name)}" style="width:100%;min-height:64px;margin:8px 0"><span>${student ? 'Войти в звонок' : `${api.esc(call.name)} ждёт в звонке`}</span><small>${student ? `${api.esc(call.name)} уже ждёт` : 'Войти в ту же комнату'}</small></button>`).join('');
         box.querySelectorAll('[data-call]').forEach((button) => button.addEventListener('click', () => joinPractice(api, button.dataset.call, button.dataset.name)));
       } catch { /* следующий опрос */ }
     };
@@ -102,21 +104,44 @@
   }
 
   function loadDaily(done) {
-    if (window.DailyIframe) { done(); return; }
+    try {
+      if (window.DailyIframe?.version?.() === '0.95.0' && window.DailyIframe.createCallObject) { done(); return; }
+    } catch { /* грузим поддерживаемую версию */ }
     const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/@daily-co/daily-js@0.70.0/dist/daily-iframe.js';
+    script.src = 'https://cdn.jsdelivr.net/npm/@daily-co/daily-js@0.95.0/dist/daily-iframe.js';
     script.onload = done;
     script.onerror = () => done(new Error('no-daily'));
     document.head.appendChild(script);
   }
 
+  function callFailText(event) {
+    const type = event?.error?.type || event?.type || '';
+    const text = {
+      'end-of-life': 'Видеосвязь в кабинете устарела и сразу закрывалась. Обновите страницу и откройте звонок ещё раз.',
+      'not-allowed': 'Комната не пустила в звонок. Войдите в кабинет ещё раз и откройте звонок снова.',
+      ejected: 'Вас вывели из звонка.',
+      'exp-room': 'Время этой комнаты закончилось.',
+      'exp-token': 'Вход в комнату истёк. Откройте звонок ещё раз.',
+      'nbf-room': 'Комната ещё не открылась.',
+      'nbf-token': 'Вход в комнату ещё не открылся.',
+      'no-room': 'Комната не найдена.',
+      'meeting-full': 'В комнате уже двое. Подождите и войдите снова.',
+      'connection-error': 'Не удалось подключиться к видеосвязи. Проверьте интернет и откройте звонок ещё раз.',
+    };
+    if (text[type]) return text[type];
+    const raw = String(event?.errorMsg || event?.error?.msg || event?.message || '');
+    if (/end of life|no longer supported|unsupported version/i.test(raw)) return text['end-of-life'];
+    return 'Звонок закрылся до входа. Откройте его ещё раз.';
+  }
+
   function openDaily(url, token, lesson, api, titleText) {
     const title = titleText || (lesson && api ? `${api.subjectName(lesson.subject_id)}` : 'Урок');
     const who = lesson && api ? api.personName(lesson.teacher_id, 'Преподаватель') : '';
+    const safe = (value) => (api ? api.esc(value) : String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])));
     const layer = document.createElement('div');
     layer.className = 'call-layer v1call';
-    layer.innerHTML = `<header class="tiles-bar"><span class="live" style="color:#ffb4ac;font-weight:800">Идёт урок</span><span class="tiles-brand" style="letter-spacing:normal">${api ? api.esc(title) : 'Урок'}</span></header>
-      <div class="stage"><video id="remoteVideo" autoplay playsinline hidden></video><div class="face" id="remoteFace">${api ? api.esc((who || 'У').slice(0, 2).toUpperCase()) : 'У'}</div><div class="pip"><video id="localVideo" autoplay playsinline muted hidden></video><div class="face" id="localFace">Вы</div></div><p id="callCaption" style="position:relative;z-index:2;margin:0;font-weight:800">${api ? api.esc(who) : ''}</p></div>
+    layer.innerHTML = `<header class="tiles-bar"><span class="live" style="color:#ffb4ac;font-weight:800">Идёт звонок</span><span class="tiles-brand" style="letter-spacing:normal">${safe(title)}</span></header>
+      <div class="stage"><video id="remoteVideo" autoplay playsinline hidden></video><div class="face" id="remoteFace">${safe((who || 'У').slice(0, 2).toUpperCase())}</div><div class="pip"><video id="localVideo" autoplay playsinline muted hidden></video><div class="face" id="localFace">Вы</div></div><p id="callCaption" style="position:relative;z-index:2;margin:0;font-weight:800">${safe(who)}</p></div>
       <div class="ctrls">
         <div><button type="button" class="cbtn on" id="micBtn" aria-label="Микрофон">М</button><span class="cap">Микрофон</span></div>
         <div><button type="button" class="cbtn on" id="camBtn" aria-label="Камера">К</button><span class="cap">Камера</span></div>
@@ -128,14 +153,36 @@
     let audioOn = true;
     let videoOn = true;
     let sharing = false;
-    const close = async () => {
-      try { await call?.leave(); call?.destroy(); } catch { /* already closed */ }
+    let joined = false;
+    let failed = false;
+    let endedByUser = false;
+    const hangup = async () => {
+      const current = call;
+      call = null;
+      try {
+        if (current && !current.isDestroyed?.()) {
+          await current.leave();
+          current.destroy();
+        }
+      } catch { /* уже закрыт */ }
       layer.remove();
     };
-    layer.querySelector('#leaveCall').onclick = close;
+    const showFail = (message) => {
+      if (failed) return;
+      failed = true;
+      const stage = layer.querySelector('.stage');
+      const live = layer.querySelector('.live');
+      if (live) live.textContent = 'Звонок не открылся';
+      if (stage) stage.innerHTML = `<div class="call-fail"><b>Звонок не начался</b><p>${safe(message)}</p></div>`;
+      const current = call;
+      call = null;
+      try { if (current && !current.isDestroyed?.()) current.destroy(); } catch { /* уже закрыт */ }
+    };
+    layer.querySelector('#leaveCall').onclick = () => { endedByUser = true; hangup(); };
     const attach = (track, local) => {
       const video = layer.querySelector(local ? '#localVideo' : '#remoteVideo');
       const face = layer.querySelector(local ? '#localFace' : '#remoteFace');
+      if (!video || !face) return;
       if (track.kind === 'audio' && !local) {
         const audio = document.createElement('audio');
         audio.autoplay = true;
@@ -148,28 +195,61 @@
       video.hidden = false;
       face.hidden = true;
     };
-    const start = () => {
-      if (!window.DailyIframe?.createCallObject) { layer.remove(); return; }
-      call = window.DailyIframe.createCallObject();
-      window.__daily = call;
+    const start = async () => {
+      const Daily = window.DailyIframe;
+      if (!Daily?.createCallObject) {
+        showFail('Видеосвязь не загрузилась. Обновите страницу и откройте звонок ещё раз.');
+        return;
+      }
+      try {
+        const prev = Daily.getCallInstance?.();
+        if (prev && !prev.isDestroyed?.()) prev.destroy();
+      } catch { /* старого звонка нет */ }
+      try {
+        call = Daily.createCallObject();
+      } catch {
+        showFail('Звонок уже открыт в другой вкладке. Закройте его и попробуйте ещё раз.');
+        return;
+      }
       call.on('track-started', (event) => { if (event.track) attach(event.track, event.participant?.local); });
-      call.on('left-meeting', close);
-      call.join({ url, token });
-      layer.querySelector('#micBtn').onclick = () => { audioOn = !audioOn; call.setLocalAudio(audioOn); layer.querySelector('#micBtn').classList.toggle('on', audioOn); };
-      layer.querySelector('#camBtn').onclick = () => { videoOn = !videoOn; call.setLocalVideo(videoOn); layer.querySelector('#camBtn').classList.toggle('on', videoOn); };
+      call.on('joined-meeting', () => { joined = true; });
+      call.on('error', (event) => showFail(callFailText(event)));
+      call.on('left-meeting', () => {
+        if (endedByUser || failed) return;
+        if (!joined) showFail(callFailText({}));
+        else { endedByUser = true; hangup(); }
+      });
+      layer.querySelector('#micBtn').onclick = () => {
+        if (!call) return;
+        audioOn = !audioOn;
+        call.setLocalAudio(audioOn);
+        layer.querySelector('#micBtn').classList.toggle('on', audioOn);
+      };
+      layer.querySelector('#camBtn').onclick = () => {
+        if (!call) return;
+        videoOn = !videoOn;
+        call.setLocalVideo(videoOn);
+        layer.querySelector('#camBtn').classList.toggle('on', videoOn);
+      };
       layer.querySelector('#shareBtn').onclick = async () => {
+        if (!call) return;
         sharing = !sharing;
         try {
           if (sharing) await call.startScreenShare();
           else await call.stopScreenShare();
-        } catch { sharing = false; }
+        } catch { sharing = false; api?.notify?.('Экран не включился. Разрешите показ экрана в браузере.', true); }
         layer.querySelector('#shareBtn').classList.toggle('on', sharing);
       };
+      try {
+        await call.join({ url, token });
+        joined = true;
+      } catch (error) {
+        showFail(callFailText(error));
+      }
     };
     loadDaily((error) => {
       if (error) {
-        layer.remove();
-        api?.notify?.('Видеосвязь скоро будет подключена', true);
+        showFail('Видеосвязь не загрузилась. Обновите страницу и откройте звонок ещё раз.');
         return;
       }
       start();
@@ -219,7 +299,7 @@
       root.innerHTML = `<div class="tiles-app"><div class="tiles-home">${snow()}<div><header class="tiles-bar"><picture><source srcset="assets/ng-logo.webp" type="image/webp"><img class="tiles-logo" src="assets/ng-logo.jpg" alt=""></picture><span class="tiles-brand">NG EDUCATION</span></header><div class="tiles-hi"><h1>${hello(api)}</h1><p class="tiles-sub">Что делаем?</p></div><div id="practiceRing"></div><div class="tiles-stage"><div class="tiles-glow"></div><div class="tiles-tree">${TREE}</div></div></div><div class="tiles-grid">
         <button type="button" class="tile t1" data-open="today"><span class="ib">▦</span><b>Уроки сегодня</b><span class="s">${today.length ? `${today.length} на сегодня` : 'Сегодня уроков нет'}</span></button>
         <button type="button" class="tile t2" data-open="schedule"><span class="ib">✎</span><b>Занятия</b><span class="s">${next ? api.esc(api.fmtDate(next.starts_at)) : 'Дальше по расписанию'}</span></button>
-        <button type="button" class="tile t3" data-open="practice"><span class="ib">▶</span><b>Попробовать видеозвонок</b><span class="s">Выберите коллегу</span></button>
+        <button type="button" class="tile t3" data-open="practice"><span class="ib">▶</span><b>Попробовать видеозвонок</b><span class="s">Коллега или ученик</span></button>
         <button type="button" class="tile t4" data-open="more"><span class="ib">☺</span><b>Ещё</b><span class="s">Оценки, тесты, домашка</span></button>
       </div></div><div class="tiles-join"><button type="button" class="${joinable ? 'gold' : 'off'}" data-join="${next && joinable ? api.esc(next.id) : ''}" ${joinable ? '' : 'disabled'}><span>Войти на урок</span><small>${next ? `${api.esc(api.subjectName(next.subject_id))} · ${api.esc(api.fmtDate(next.starts_at))}` : 'Когда появится занятие, кнопка откроется за 15 минут'}</small></button></div></div>`;
       bind(api, state);
@@ -235,13 +315,15 @@
     const kid = child ? `<span class="tiles-kid"><button type="button" data-open="family">${api.esc(child.full_name)}</button></span>` : '';
     const joinable = next && canJoin(next);
     const familyTile = role === 'parent' ? `<button type="button" class="tile t4" data-open="family"><span class="ib">☺</span><b>Семья</b><span class="s">${kids.length ? kids.map((item) => api.esc(item.full_name.split(' ')[0])).join(' · ') : 'Добавить ребёнка'}</span></button>` : '';
+    const parentCall = role === 'parent' ? `<button type="button" class="gold" data-open="practice"><span>Позвонить ребёнку</span><small>Только своему, если у него есть кабинет</small></button>` : '';
     root.innerHTML = `<div class="tiles-app"><div class="tiles-home">${snow()}<div><header class="tiles-bar"><picture><source srcset="assets/ng-logo.webp" type="image/webp"><img class="tiles-logo" src="assets/ng-logo.jpg" alt=""></picture><span class="tiles-brand">NG EDUCATION</span>${role === 'parent' ? kid : ''}</header><div class="tiles-hi"><h1>${hello(api)}</h1><p class="tiles-sub">Что делаем?</p></div><div class="tiles-stage"><div class="tiles-glow"></div><div class="tiles-tree">${TREE}</div></div></div><div class="tiles-grid">
       <button type="button" class="tile t1" data-open="schedule"><span class="ib">▦</span><b>Занятия</b><span class="s">${next ? api.esc(api.fmtDate(next.starts_at)) : 'Пока нет уроков'}</span></button>
       <button type="button" class="tile t2" data-open="homework"><span class="ib">✎</span>${todo.length ? `<span class="bd">${todo.length}</span>` : ''}<b>Домашка</b><span class="s">${todo.length ? `${todo.length} нужно сдать` : 'Новых заданий нет'}</span></button>
       <button type="button" class="tile t3" data-open="balance"><span class="ib">₽</span><b>Баланс</b><span class="s">Осталось ${left}</span></button>
       ${familyTile}
-    </div></div><div class="tiles-join"><button type="button" class="${joinable ? 'gold' : 'off'}" data-join="${next ? api.esc(next.id) : ''}" ${joinable ? '' : 'disabled'}><span>Войти на урок</span><small>${next ? `${api.esc(api.subjectName(next.subject_id))} · ${api.esc(api.fmtDate(next.starts_at))}` : 'Когда появится занятие, кнопка откроется за 15 минут'}</small></button></div></div>`;
+    </div></div><div class="tiles-join stack"><div id="practiceRing"></div>${parentCall}<button type="button" class="${joinable ? 'gold' : 'off'}" data-join="${next ? api.esc(next.id) : ''}" ${joinable ? '' : 'disabled'}><span>Войти на урок</span><small>${next ? `${api.esc(api.subjectName(next.subject_id))} · ${api.esc(api.fmtDate(next.starts_at))}` : 'Когда появится занятие, кнопка откроется за 15 минут'}</small></button></div></div>`;
     bind(api, state);
+    watchPractice(api, state);
   }
 
   function dayBits(iso) {
@@ -395,9 +477,7 @@
       <button type="button" class="tile t4" data-open="prices"><span class="ib">★</span><b>Цены</b><span class="s">Предмет и преподаватель</span></button>
       <button type="button" class="tile t3" data-open="balances"><span class="ib">₽</span><b>Балансы</b><span class="s">Начислить или поправить</span></button>
       <button type="button" class="tile t5" id="videoTile" data-open="video-usage"><span class="ib">▶</span><b>Видеосвязь</b><span class="s" id="videoUse">примерно, по истории звонков</span></button>
-    </div></div>    <div class="tiles-join stack"><button type="button" class="gold" data-open="practice"><span>Попробовать видеозвонок</span><small>Выберите коллегу</small></button><button type="button" class="gold" data-open="more">Ещё</button></div></div>`;
-    const helloBlock = state.root.querySelector('.tiles-hi');
-    if (helloBlock) helloBlock.insertAdjacentHTML('afterend', '<div id="practiceRing"></div>');
+    </div></div>    <div class="tiles-join stack"><div id="practiceRing"></div><button type="button" class="gold" data-open="practice"><span>Попробовать видеозвонок</span><small>Коллега или ученик</small></button><button type="button" class="gold" data-open="more">Ещё</button></div></div>`;
     bind(api, state);
     fillVideo(api);
     watchPractice(api, state);
@@ -590,23 +670,47 @@
     return `<div class="v1-soft"><b>${title}</b><p class="v1-hint">${text}</p></div>`;
   }
 
+  function callCard(api, person, id) {
+    const roleLabel = (api.roleNames && api.roleNames[person.role]) || (person.role === 'admin' ? 'Администратор' : person.role === 'student' ? 'Ученик' : 'Преподаватель');
+    return `<article class="v1-soft v1-row"><span class="v1-av">${api.esc(initials(person.full_name))}</span><span style="flex:1"><b>${api.esc(person.full_name || 'Без имени')}</b><span class="v1-hint" style="display:block">${api.esc(roleLabel)}</span></span><button type="button" class="tiles-cta gold" data-call="${api.esc(id || person.id)}" data-name="${api.esc(person.full_name || '')}" style="min-height:48px;width:auto;padding:0 16px">Позвонить</button></article>`;
+  }
+
   async function paintPractice(api, state) {
-    state.root.innerHTML = shell(`${bar('Звонок')}<h2 class="tiles-title">Кому звоним</h2><div class="tiles-sheet"><p class="v1-hint">Выберите преподавателя или администратора. Ученики в этот звонок не входят.</p><div id="practiceRing"></div><div id="practiceList"><div class="skel"></div></div></div>`);
+    if (api?.isStudent?.()) {
+      state.screen = 'home';
+      paintHome(api, state);
+      return;
+    }
+    const parent = api?.isParent?.();
+    const hint = parent
+      ? 'Позвонить можно только своему ребёнку, у которого уже есть кабинет. Чужих детей в списке нет.'
+      : 'Выберите коллегу или ученика. Ученик сам никому не звонит: у него появится кнопка «Войти в звонок».';
+    state.root.innerHTML = shell(`${bar('Звонок')}<h2 class="tiles-title">Кому звоним</h2><div class="tiles-sheet"><p class="v1-hint">${hint}</p><div id="practiceRing"></div><div id="practiceList"><div class="skel"></div></div></div>`);
     bind(api, state);
     watchPractice(api, state);
-    if (!api?.db || !api.getProfiles) {
-      state.root.querySelector('#practiceList').innerHTML = emptySheet('Список коллег после входа', 'Позвонить можно преподавателю или администратору.');
+    const list = state.root.querySelector('#practiceList');
+    if (!api?.db) {
+      list.innerHTML = emptySheet('Список после входа', parent ? 'Позвонить можно своему ребёнку.' : 'Позвонить можно коллеге или ученику.');
       return;
     }
     try {
-      const people = (await api.getProfiles()).filter((person) => (person.role === 'teacher' || person.role === 'admin') && person.id !== api.user?.id);
-      const roleLabel = (person) => (api.roleNames && api.roleNames[person.role]) || (person.role === 'admin' ? 'Администратор' : 'Преподаватель');
-      state.root.querySelector('#practiceList').innerHTML = people.length
-        ? people.map((person) => `<article class="v1-soft v1-row"><span class="v1-av">${api.esc(initials(person.full_name))}</span><span style="flex:1"><b>${api.esc(person.full_name || 'Без имени')}</b><span class="v1-hint" style="display:block">${api.esc(roleLabel(person))}</span></span><button type="button" class="tiles-cta gold" data-call="${api.esc(person.id)}" data-name="${api.esc(person.full_name || '')}" style="min-height:48px;width:auto;padding:0 16px">Позвонить</button></article>`).join('')
-        : emptySheet('Коллег пока не видно', 'В кабинете нет других преподавателей или администраторов, которым можно позвонить.');
-      state.root.querySelectorAll('#practiceList [data-call]').forEach((button) => button.addEventListener('click', () => joinPractice(api, button.dataset.call, button.dataset.name)));
+      if (parent) {
+        const rows = await api.db.from('family_children').select('id,full_name,status,linked_student_id,parent_id').eq('parent_id', api.user.id);
+        const kids = (rows.data || []).filter((child) => child.status === 'confirmed' && child.linked_student_id);
+        list.innerHTML = kids.length
+          ? kids.map((child) => callCard(api, { full_name: child.full_name, role: 'student' }, child.linked_student_id)).join('')
+          : emptySheet('Пока некому позвонить', 'Школа должна подтвердить ребёнка и связать его с кабинетом ученика. Других людей родитель отсюда не вызывает.');
+      } else {
+        const people = (await api.getProfiles()).filter((person) => person.id !== api.user?.id && ['teacher', 'admin', 'student'].includes(person.role));
+        const colleagues = people.filter((person) => person.role === 'teacher' || person.role === 'admin');
+        const students = people.filter((person) => person.role === 'student');
+        const block = (title, rows) => (rows.length ? `<p class="lbl">${title}</p>${rows.map((person) => callCard(api, person)).join('')}` : '');
+        list.innerHTML = (block('Коллеги', colleagues) + block('Ученики', students))
+          || emptySheet('Список пуст', 'В кабинете нет коллег или учеников, которым можно позвонить.');
+      }
+      list.querySelectorAll('[data-call]').forEach((button) => button.addEventListener('click', () => joinPractice(api, button.dataset.call, button.dataset.name)));
     } catch (error) {
-      state.root.querySelector('#practiceList').innerHTML = emptySheet('Список не открылся', api.esc(error.message || 'Попробуйте ещё раз.'));
+      list.innerHTML = emptySheet('Список не открылся', api.esc(error.message || 'Попробуйте ещё раз.'));
     }
   }
 
@@ -623,7 +727,9 @@
     if (staff) cards.push(['review', 'Домашка', 'Проверить работы', 'g']);
     if (api.isAdmin()) cards.push(['people', 'Люди', 'Роли без кодов', 'g'], ['balances', 'Балансы', 'Поправить', 'b'], ['requests', 'Заявки', 'Семья и обучение', 'p']);
     cards.push(['profile', 'Профиль', firstName(api.profile) || 'Ваши данные', 'b']);
-    const practice = staff ? `<button type="button" class="menu-card" data-open="practice"><span class="ib ib-g">▶</span><b>Попробовать видеозвонок</b><span class="s">Выберите коллегу</span></button>` : '';
+    const practice = staff
+      ? `<button type="button" class="menu-card" data-open="practice"><span class="ib ib-g">▶</span><b>Попробовать видеозвонок</b><span class="s">Коллега или ученик</span></button>`
+      : (api.isParent?.() ? `<button type="button" class="menu-card" data-open="practice"><span class="ib ib-g">▶</span><b>Позвонить ребёнку</b><span class="s">Только своему</span></button>` : '');
     state.root.innerHTML = shell(`${bar('Ещё')}<h2 class="tiles-title">Ещё</h2><div class="tiles-sheet"><p class="v1-hint">Всё остальное — крупными карточками. Нажмите нужную.</p><div class="menu-grid">${practice}${cards.map(([id, title, sub, tone]) => `<button type="button" class="menu-card" data-open="${id}"><span class="ib ib-${tone}">${title.slice(0, 1)}</span><b>${title}</b><span class="s">${sub}</span></button>`).join('')}<div class="menu-card wide off" aria-disabled="true"><span class="ib ib-r">₽</span><span class="txt"><b>Оплата</b><span class="s">Технические работы · пока нельзя</span></span><span class="v1-chip">скоро</span></div></div></div>`);
     bind(api, state);
   }
@@ -885,6 +991,7 @@
       isParent: () => role === 'parent',
       isTeacher: () => role === 'teacher',
       isAdmin: () => role === 'admin',
+      isStudent: () => role === 'student',
     };
     if (screen === 'more') paintMore(api, fake);
     else if (screen === 'grades') paintGrades(api, fake);
