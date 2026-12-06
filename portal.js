@@ -389,6 +389,7 @@
       else if (section === 'applications') await renderApplications(root);
       else if (section === 'management') await renderManagement(root);
       else if (section === 'profile') await renderProfile(root);
+      if (section !== 'overview' && window.NGTiles?.backbar) root.insertAdjacentHTML('afterbegin', window.NGTiles.backbar());
     } catch (error) {
       root.innerHTML = heading(sectionTitles[section] || 'Кабинет') + `<div class="empty-state">Не удалось загрузить данные: ${esc(error.message)}<br>Проверьте правила доступа Supabase и подключение проекта.</div>`;
     }

@@ -108,6 +108,7 @@
   }
 
   function renderPreview(role) {
+    if (window.NGTiles?.preview) return window.NGTiles.preview(role);
     const copy = roleCopy[role];
     if (!copy) return false;
     const auth = document.querySelector('#authView');
@@ -161,6 +162,7 @@
   }
 
   async function renderOverview(api, root) {
+    if (window.NGTiles?.open) return window.NGTiles.open(api, root);
     quiet(() => api.db.rpc('ng_notify_my_upcoming'));
     const copy = roleCopy[api.profile.role] || roleCopy.student;
     const first = api.esc((api.profile.full_name || 'здравствуйте').split(' ')[0]);
