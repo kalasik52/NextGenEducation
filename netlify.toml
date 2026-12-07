@@ -1,3 +1,7 @@
+# Значок «Powered by Netlify» и скрипт /.netlify/scripts/hud Netlify
+# вставляет на своём крае, из этого файла его не выключить.
+# Отключение: Project configuration → General → Powered by Netlify badge.
+# На бесплатном плане переключатель может быть закрыт.
 [build]
   publish = "."
 

@@ -7,11 +7,16 @@
   // Оплата выключена, пока владелец не включит тестовый режим.
   // Чтобы открыть кнопку, поставьте false и задайте переменные сервера из README.
   const PAYMENT_PREVIEW_MODE = true;
-  const configReady = window.supabase && window.NG_SUPABASE_URL && window.NG_SUPABASE_ANON_KEY &&
+  const configReady = window.supabase?.createClient && window.NG_SUPABASE_URL && window.NG_SUPABASE_ANON_KEY &&
     /^https:\/\//.test(window.NG_SUPABASE_URL) &&
     !String(window.NG_SUPABASE_URL).includes('ВСТАВЬТЕ') &&
     !String(window.NG_SUPABASE_ANON_KEY).includes('ВСТАВЬТЕ');
-  const db = configReady ? window.supabase.createClient(window.NG_SUPABASE_URL, window.NG_SUPABASE_ANON_KEY) : null;
+  let db = null;
+  try {
+    if (configReady) db = window.supabase.createClient(window.NG_SUPABASE_URL, window.NG_SUPABASE_ANON_KEY);
+  } catch {
+    db = null;
+  }
 
   const authView = $('#authView');
   const dashboardView = $('#dashboardView');
@@ -50,6 +55,20 @@
   const isTeacher = () => currentProfile?.role === 'teacher';
   const isStudent = () => currentProfile?.role === 'student';
   const isParent = () => currentProfile?.role === 'parent';
+
+  function showBootBanner(message) {
+    let banner = document.getElementById('bootError');
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'bootError';
+      banner.setAttribute('role', 'alert');
+      banner.style.cssText = 'position:relative;z-index:20;margin:12px 16px;padding:14px 16px;border-radius:16px;background:#fff4d6;color:#17352a;font:700 16px Manrope,Arial,sans-serif;border:1px solid #e0c27a';
+      document.body.prepend(banner);
+    }
+    banner.textContent = message;
+    const note = $('#loginNote');
+    if (note) note.textContent = message;
+  }
 
   function notify(message, error = false) {
     toast.textContent = message;
@@ -242,7 +261,22 @@
 
   async function loadSession() {
     if (!ensureClient()) return;
-    const { data: { user }, error } = await db.auth.getUser();
+    let user;
+    let error;
+    try {
+      const result = await Promise.race([
+        db.auth.getUser(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 8000)),
+      ]);
+      user = result?.data?.user;
+      error = result?.error;
+    } catch {
+      authView.hidden = false;
+      dashboardView.hidden = true;
+      $('#logoutBtn').hidden = true;
+      showBootBanner('Не удалось проверить вход. Проверьте интернет и обновите страницу.');
+      return;
+    }
     if (error || !user) {
       const preview = new URLSearchParams(location.search).get('preview');
       if (preview && window.NGPatch?.renderPreview?.(preview)) return;
@@ -1329,7 +1363,9 @@
   } else {
     const preview = new URLSearchParams(location.search).get('preview');
     if (!(preview && window.NGPatch?.renderPreview?.(preview))) {
-      $('#loginNote').textContent = 'Подключите Supabase: укажите Project URL и публичный publishable/anon key в supabase-config.js.';
+      showBootBanner(window.__ngSupabaseFailed
+        ? 'Кабинет открылся, но связь со школой не загрузилась. Обновите страницу.'
+        : 'Кабинет открылся, но вход сейчас недоступен. Обновите страницу.');
     }
   }
 })();

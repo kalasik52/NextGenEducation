@@ -54,7 +54,7 @@
 .today-shell{display:grid;gap:16px}
 .today-hero,.today-next,.today-panel,.child-switch{font-family:Manrope,Arial,sans-serif}
 .today-hero{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;background:linear-gradient(145deg,#123c2d,#0c2b21);color:#f4efe3;border-radius:24px;padding:22px;border:1px solid rgba(199,168,106,.45)}
-.today-hero h2{font-family:Georgia,serif;font-size:clamp(28px,4vw,42px);margin:6px 0}
+.today-hero h2{font-family:Manrope,Georgia,serif;font-size:clamp(28px,4vw,42px);margin:6px 0}
 .today-kicker{letter-spacing:.16em;font-size:12px;font-weight:800;color:#ead8ad;margin:0}
 .today-tree{width:132px}
 .today-next{display:flex;justify-content:space-between;gap:16px;align-items:center;background:#fffdf7;border:1px solid rgba(174,145,88,.4);border-radius:20px;padding:18px}
@@ -102,7 +102,7 @@ button:disabled{cursor:not-allowed;opacity:.72}
 .subject-price-card:nth-child(2){background:linear-gradient(165deg,#123c2d,#1d5c40 55%,#0d3025);color:#f4efe3}
 .subject-price-card:nth-child(2) .subject-price-kicker,.subject-price-card:nth-child(2) .subject-price-unit,.subject-price-card:nth-child(2) .subject-price-note{color:#ead8ad}
 .subject-price-kicker{margin:0;letter-spacing:.14em;text-transform:uppercase;font-size:13px;font-weight:800;color:#8a6a32}
-.subject-price-value{margin:14px 0 0;font-family:Georgia,serif;font-size:clamp(42px,5vw,64px);line-height:.95;letter-spacing:-.04em}
+.subject-price-value{margin:14px 0 0;font-family:Manrope,Georgia,serif;font-size:clamp(42px,5vw,64px);line-height:.95;letter-spacing:-.04em}
 .subject-price-unit{margin:6px 0 0;font-weight:800}
 .subject-price-note{min-height:48px;margin:14px 0 18px;line-height:1.45;color:#4d5e54}
 .subject-price-card .button{min-height:48px}
