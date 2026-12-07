@@ -223,17 +223,82 @@
           if (mediaType === 'audio' && user.audioTrack) user.audioTrack.play();
         } catch { /* следующий пакет дорожки */ }
       });
+      const say = (text) => {
+        const caption = layer.querySelector('#callCaption');
+        if (caption && text) caption.textContent = text;
+      };
+      const mark = (id, on) => layer.querySelector(id)?.classList.toggle('on', Boolean(on));
+      const deviceText = (error, kind) => {
+        const blob = `${error?.code || ''} ${error?.name || ''} ${error?.message || ''}`;
+        if (/NotAllowed|Permission|PERMISSION_DENIED/i.test(blob)) {
+          return kind === 'mic' ? 'Браузер не разрешил микрофон. Разрешите его и нажмите «Микрофон».' : 'Браузер не разрешил камеру. Разрешите её и нажмите «Камера».';
+        }
+        if (/NotFound|DEVICE_NOT_FOUND|NotReadable|no device|Could not start/i.test(blob)) {
+          return kind === 'mic' ? 'Микрофон не найден или занят.' : 'Камеры нет — это не мешает разговору.';
+        }
+        return kind === 'mic' ? 'Микрофон не открылся.' : 'Камера не открылась.';
+      };
+      const openMic = async () => {
+        if (audioTrack || !client || phase !== 'joined') return audioTrack ? true : false;
+        try {
+          audioTrack = await window.AgoraRTC.createMicrophoneAudioTrack();
+          await client.publish(audioTrack);
+          audioOn = true;
+          mark('#micBtn', true);
+          return true;
+        } catch (error) {
+          try { audioTrack?.close(); } catch { /* дорожка не создалась */ }
+          audioTrack = null;
+          audioOn = false;
+          mark('#micBtn', false);
+          return error;
+        }
+      };
+      const openCam = async () => {
+        if (videoTrack || !client || phase !== 'joined') return videoTrack ? true : false;
+        try {
+          videoTrack = await window.AgoraRTC.createCameraVideoTrack();
+          videoTrack.play(layer.querySelector('#localSlot'));
+          hideFace(true);
+          await client.publish(videoTrack);
+          videoOn = true;
+          mark('#camBtn', true);
+          return true;
+        } catch (error) {
+          try { videoTrack?.close(); } catch { /* дорожка не создалась */ }
+          videoTrack = null;
+          videoOn = false;
+          mark('#camBtn', false);
+          const face = layer.querySelector('#localFace');
+          if (face) face.hidden = false;
+          return error;
+        }
+      };
       layer.querySelector('#micBtn').onclick = async () => {
-        if (!audioTrack) return;
+        if (!client || phase !== 'joined') return;
+        if (!audioTrack) {
+          const result = await openMic();
+          const text = result === true ? 'Микрофон включён. Вас слышно.' : `${deviceText(result, 'mic')} Звонок уже идёт.`;
+          say(text);
+          if (result !== true) api?.notify?.(deviceText(result, 'mic'), true);
+          return;
+        }
         audioOn = !audioOn;
         await audioTrack.setEnabled(audioOn);
-        layer.querySelector('#micBtn').classList.toggle('on', audioOn);
+        mark('#micBtn', audioOn);
       };
       layer.querySelector('#camBtn').onclick = async () => {
-        if (!videoTrack) return;
+        if (!client || phase !== 'joined') return;
+        if (!videoTrack) {
+          const result = await openCam();
+          const text = result === true ? 'Камера включена.' : `${deviceText(result, 'cam')} Вас по-прежнему можно слышать, если микрофон включён.`;
+          say(text);
+          if (result !== true) api?.notify?.(deviceText(result, 'cam'), true);
+          return;
+        }
         videoOn = !videoOn;
         await videoTrack.setEnabled(videoOn);
-        layer.querySelector('#camBtn').classList.toggle('on', videoOn);
+        mark('#camBtn', videoOn);
         const face = layer.querySelector('#localFace');
         if (face) face.hidden = videoOn;
       };
@@ -275,16 +340,14 @@
         try { await client.leave(); } catch { /* вход не состоялся */ }
         return;
       }
-      try {
-        [audioTrack, videoTrack] = await Agora.createMicrophoneAndCameraTracks();
-        videoTrack.play(layer.querySelector('#localSlot'));
-        hideFace(true);
-        await client.publish([audioTrack, videoTrack]);
-      } catch (error) {
-        const text = agoraFailText(error) || 'Камера или микрофон не открылись. Разрешите их в браузере — звонок уже идёт.';
-        const caption = layer.querySelector('#callCaption');
-        if (caption) caption.textContent = text;
-        api?.notify?.(text, true);
+      const micResult = await openMic();
+      const camResult = await openCam();
+      if (micResult === true && camResult !== true) {
+        say(`${deviceText(camResult, 'cam')} Вас слышно. Экран можно включить отдельно.`);
+      } else if (micResult !== true && camResult === true) {
+        say(`${deviceText(micResult, 'mic')} Нажмите «Микрофон», чтобы попробовать ещё раз. Звонок уже идёт.`);
+      } else if (micResult !== true && camResult !== true) {
+        say('Камера и микрофон не открылись. Нажмите эти кнопки ещё раз или включите экран. Звонок уже идёт.');
       }
     };
     loadAgora((error) => {
