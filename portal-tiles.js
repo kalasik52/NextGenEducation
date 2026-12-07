@@ -42,7 +42,7 @@
         if (external) window.open(external, '_blank', 'noopener');
         return;
       }
-      openDaily(data.url, data.token, lesson, api);
+      openAgora(data, lesson, api);
     } catch {
       api.notify('Видеосвязь скоро будет подключена', true);
       if (external) window.open(external, '_blank', 'noopener');
@@ -71,7 +71,7 @@
         api.notify(data.error || 'Видеосвязь скоро будет подключена', true);
         return;
       }
-      openDaily(data.url, data.token, null, api, data.peer_name || peerName || 'Пробный звонок');
+      openAgora(data, null, api, data.peer_name || peerName || 'Пробный звонок');
     } catch {
       api.notify('Видеосвязь скоро будет подключена', true);
     }
@@ -103,61 +103,36 @@
     state.practiceTimer = setInterval(tick, 8000);
   }
 
-  function dailyClient() {
-    if (!window.DailyIframe && window.Daily?.createCallObject) window.DailyIframe = window.Daily;
-    return window.DailyIframe?.createCallObject ? window.DailyIframe : null;
-  }
-
-  function loadDaily(done) {
-    try {
-      if (dailyClient()?.version?.() === '0.95.0') { done(); return; }
-    } catch { /* грузим свою копию */ }
+  function loadAgora(done) {
+    if (window.AgoraRTC?.createClient) { done(); return; }
     const script = document.createElement('script');
-    script.src = '/assets/daily/daily-iframe-0.95.0.js';
-    script.onload = () => done(dailyClient() ? undefined : new Error('no-call-object'));
-    script.onerror = () => done(new Error('no-daily'));
+    script.src = '/assets/agora/AgoraRTC_N-4.24.10.min.js';
+    script.onload = () => done(window.AgoraRTC?.createClient ? undefined : new Error('no-agora'));
+    script.onerror = () => done(new Error('no-agora'));
     document.head.appendChild(script);
   }
 
-  function callFailText(event) {
-    const err = event?.error;
-    const type = String((err && typeof err === 'object' && err.type) || event?.type || '');
-    const raw = String(
-      (err && typeof err === 'object' && (err.msg || err.message))
-      || event?.errorMsg
-      || (typeof err === 'string' ? err : '')
-      || event?.message
-      || '',
-    );
-    const where = String((err && typeof err === 'object' && err.details && err.details.on) || '');
-    const text = {
-      'end-of-life': 'Видеосвязь в кабинете устарела и сразу закрывалась. Обновите страницу и откройте звонок ещё раз.',
-      'not-allowed': 'Комната не пустила в звонок. Войдите в кабинет ещё раз и откройте звонок снова.',
-      ejected: 'Вас вывели из звонка.',
-      'exp-room': 'Время этой комнаты закончилось.',
-      'exp-token': 'Вход в комнату истёк. Откройте звонок ещё раз.',
-      'nbf-room': 'Комната ещё не открылась.',
-      'nbf-token': 'Вход в комнату ещё не открылся.',
-      'no-room': 'Комната не найдена.',
-      'meeting-full': 'В комнате уже двое. Подождите и войдите снова.',
-      'connection-error': 'Не удалось подключиться к видеосвязи. Проверьте интернет и откройте звонок ещё раз.',
-    };
-    if (text[type]) return text[type];
-    if (/end of life|no longer supported|unsupported version/i.test(raw)) return text['end-of-life'];
-    if (where === 'load' || where === 'join' || where === 'rtc-connection' || /unable to set up|rejoin|bundle|websocket|network|signaling|timed out|timeout|failed to load|connection|fetch/i.test(raw)) return text['connection-error'];
-    if (/not allowed|token|private room/i.test(raw)) return text['not-allowed'];
+  function agoraFailText(error) {
+    const code = String(error?.code || error?.name || '');
+    const raw = String(error?.message || (typeof error === 'string' ? error : '') || '');
+    const blob = `${code} ${raw}`;
+    if (/DYNAMIC_KEY|INVALID_TOKEN|TOKEN_EXPIRED|CAN_NOT_GET_GATEWAY|INVALID_VENDOR/i.test(blob)) return 'Вход в звонок отклонён. Откройте звонок ещё раз.';
+    if (/UID_CONFLICT/i.test(blob)) return 'Этот звонок уже открыт в другой вкладке. Закройте её и войдите снова.';
+    if (/NOT_ALLOWED|PERMISSION_DENIED|NotAllowedError|Permission/i.test(blob)) return 'Браузер не разрешил камеру или микрофон. Разрешите их и откройте звонок снова.';
+    if (/NOT_READABLE|NotReadableError|NotFoundError|DEVICE_NOT_FOUND/i.test(blob)) return 'Камера или микрофон не открылись. Проверьте, что они свободны, и войдите снова.';
+    if (/NETWORK|TIMEOUT|GATEWAY|WS_ABORT|CONNECT|OPERATION_ABORTED/i.test(blob)) return 'Не удалось подключиться к видеосвязи. Проверьте интернет и откройте звонок ещё раз.';
     if (raw) return `Звонок не открылся: ${raw}`;
     return '';
   }
 
-  function openDaily(url, token, lesson, api, titleText) {
+  function openAgora(payload, lesson, api, titleText) {
     const title = titleText || (lesson && api ? `${api.subjectName(lesson.subject_id)}` : 'Урок');
-    const who = lesson && api ? api.personName(lesson.teacher_id, 'Преподаватель') : '';
+    const who = lesson && api ? api.personName(lesson.teacher_id, 'Преподаватель') : (payload?.peer_name || '');
     const safe = (value) => (api ? api.esc(value) : String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])));
     const layer = document.createElement('div');
     layer.className = 'call-layer v1call';
     layer.innerHTML = `<header class="tiles-bar"><span class="live" style="color:#ffb4ac;font-weight:800">Идёт звонок</span><span class="tiles-brand" style="letter-spacing:normal">${safe(title)}</span></header>
-      <div class="stage"><video id="remoteVideo" autoplay playsinline hidden></video><div class="face" id="remoteFace">${safe((who || 'У').slice(0, 2).toUpperCase())}</div><div class="pip"><video id="localVideo" autoplay playsinline muted hidden></video><div class="face" id="localFace">Вы</div></div><p id="callCaption" style="position:relative;z-index:2;margin:0;font-weight:800">${safe(who)}</p></div>
+      <div class="stage"><div class="slot" id="remoteSlot"></div><div class="face" id="remoteFace">${safe((who || 'У').slice(0, 2).toUpperCase())}</div><div class="pip"><div class="slot" id="localSlot"></div><div class="face" id="localFace">Вы</div></div><p id="callCaption" style="position:relative;z-index:2;margin:0;font-weight:800">${safe(who)}</p></div>
       <div class="ctrls">
         <div><button type="button" class="cbtn on" id="micBtn" aria-label="Микрофон">М</button><span class="cap">Микрофон</span></div>
         <div><button type="button" class="cbtn on" id="camBtn" aria-label="Камера">К</button><span class="cap">Камера</span></div>
@@ -165,29 +140,32 @@
         <div><button type="button" class="cbtn hang" id="leaveCall" aria-label="Выйти">×</button><span class="cap">Выйти</span></div>
       </div>`;
     document.body.appendChild(layer);
-    let call = null;
+    let client = null;
+    let audioTrack = null;
+    let videoTrack = null;
+    let screenTrack = null;
     let audioOn = true;
     let videoOn = true;
     let sharing = false;
-    let joined = false;
     let failed = false;
     let endedByUser = false;
     let phase = 'starting';
     let reason = '';
-    const hangup = async () => {
-      const current = call;
-      call = null;
-      try {
-        if (current && !current.isDestroyed?.()) {
-          await current.leave();
-          current.destroy();
-        }
-      } catch { /* уже закрыт */ }
-      layer.remove();
+    const closeTracks = () => {
+      [audioTrack, videoTrack, screenTrack].forEach((track) => {
+        try { track?.stop(); track?.close(); } catch { /* уже закрыт */ }
+      });
+      audioTrack = null;
+      videoTrack = null;
+      screenTrack = null;
     };
-    const note = (event) => {
-      const text = callFailText(event);
-      if (text) reason = text;
+    const hangup = async () => {
+      const current = client;
+      client = null;
+      window.__ngAgoraClient = null;
+      closeTracks();
+      try { await current?.leave(); } catch { /* уже вышли */ }
+      layer.remove();
     };
     const showFail = (message) => {
       if (failed || endedByUser) return;
@@ -197,94 +175,119 @@
       if (live) live.textContent = 'Звонок не открылся';
       if (stage) stage.innerHTML = `<div class="call-fail"><b>Звонок не начался</b><p>${safe(message)}</p></div>`;
       if (phase === 'joining') return;
-      const current = call;
-      call = null;
-      try { if (current && !current.isDestroyed?.()) current.destroy(); } catch { /* уже закрыт */ }
+      closeTracks();
     };
     layer.querySelector('#leaveCall').onclick = () => { endedByUser = true; hangup(); };
-    const attach = (track, local) => {
-      const video = layer.querySelector(local ? '#localVideo' : '#remoteVideo');
+    const hideFace = (local) => {
       const face = layer.querySelector(local ? '#localFace' : '#remoteFace');
-      if (!video || !face) return;
-      if (track.kind === 'audio' && !local) {
-        const audio = document.createElement('audio');
-        audio.autoplay = true;
-        audio.srcObject = new MediaStream([track]);
-        layer.appendChild(audio);
-        return;
-      }
-      if (track.kind !== 'video') return;
-      video.srcObject = new MediaStream([track]);
-      video.hidden = false;
-      face.hidden = true;
+      if (face) face.hidden = true;
     };
     const start = async () => {
-      const Daily = dailyClient();
-      if (!Daily) {
+      const Agora = window.AgoraRTC;
+      if (!Agora?.createClient) {
         showFail('Видеосвязь загрузилась, но браузер её не открыл. Обновите страницу и попробуйте ещё раз.');
         return;
       }
-      try {
-        const prev = Daily.getCallInstance?.();
-        if (prev && !prev.isDestroyed?.()) await prev.destroy();
-      } catch { /* старого звонка нет */ }
-      try {
-        call = Daily.createCallObject();
-      } catch {
-        showFail('Звонок уже открыт в другой вкладке. Закройте его и попробуйте ещё раз.');
+      if (!payload?.appId || !payload?.channel || !payload?.token) {
+        showFail('Сервер не выдал вход в звонок. Откройте его ещё раз.');
         return;
       }
-      call.on('track-started', (event) => { if (event.track) attach(event.track, event.participant?.local); });
-      call.on('joined-meeting', () => { joined = true; phase = 'joined'; });
-      call.on('error', (event) => { note(event); });
-      call.on('left-meeting', () => {
-        if (endedByUser || failed) return;
-        if (phase !== 'joined') return;
-        if (reason) {
-          phase = 'failed';
-          showFail(reason);
+      try {
+        if (window.__ngAgoraClient) {
+          try { await window.__ngAgoraClient.leave(); } catch { /* старый звонок уже закрыт */ }
+          window.__ngAgoraClient = null;
+        }
+        client = Agora.createClient({ mode: 'rtc', codec: 'vp8' });
+        window.__ngAgoraClient = client;
+      } catch {
+        showFail('Звонок уже открыт в другой вкладке. Закройте её и войдите снова.');
+        return;
+      }
+      client.on('connection-state-change', (cur, prev, changeReason) => {
+        if (phase === 'joining') {
+          const text = agoraFailText(changeReason || cur);
+          if (text) reason = text;
           return;
         }
-        endedByUser = true;
-        hangup();
+        if (endedByUser || failed || phase !== 'joined' || cur !== 'FAILED') return;
+        phase = 'failed';
+        showFail(reason || agoraFailText(changeReason) || 'Не удалось подключиться к видеосвязи. Проверьте интернет и откройте звонок ещё раз.');
       });
-      layer.querySelector('#micBtn').onclick = () => {
-        if (!call) return;
+      client.on('user-published', async (user, mediaType) => {
+        try {
+          await client.subscribe(user, mediaType);
+          if (mediaType === 'video' && user.videoTrack) {
+            user.videoTrack.play(layer.querySelector('#remoteSlot'));
+            hideFace(false);
+          }
+          if (mediaType === 'audio' && user.audioTrack) user.audioTrack.play();
+        } catch { /* следующий пакет дорожки */ }
+      });
+      layer.querySelector('#micBtn').onclick = async () => {
+        if (!audioTrack) return;
         audioOn = !audioOn;
-        call.setLocalAudio(audioOn);
+        await audioTrack.setEnabled(audioOn);
         layer.querySelector('#micBtn').classList.toggle('on', audioOn);
       };
-      layer.querySelector('#camBtn').onclick = () => {
-        if (!call) return;
+      layer.querySelector('#camBtn').onclick = async () => {
+        if (!videoTrack) return;
         videoOn = !videoOn;
-        call.setLocalVideo(videoOn);
+        await videoTrack.setEnabled(videoOn);
         layer.querySelector('#camBtn').classList.toggle('on', videoOn);
+        const face = layer.querySelector('#localFace');
+        if (face) face.hidden = videoOn;
       };
       layer.querySelector('#shareBtn').onclick = async () => {
-        if (!call) return;
-        sharing = !sharing;
+        if (!client || phase !== 'joined') return;
+        const button = layer.querySelector('#shareBtn');
         try {
-          if (sharing) await call.startScreenShare();
-          else await call.stopScreenShare();
-        } catch { sharing = false; api?.notify?.('Экран не включился. Разрешите показ экрана в браузере.', true); }
-        layer.querySelector('#shareBtn').classList.toggle('on', sharing);
+          if (!sharing) {
+            screenTrack = await Agora.createScreenVideoTrack({ encoderConfig: '1080p_1' }, 'disable');
+            await client.publish(screenTrack);
+            sharing = true;
+            screenTrack.on('track-ended', async () => {
+              sharing = false;
+              button.classList.remove('on');
+              try { await client.unpublish(screenTrack); screenTrack.close(); } catch { /* уже закрыт */ }
+              screenTrack = null;
+            });
+          } else if (screenTrack) {
+            await client.unpublish(screenTrack);
+            screenTrack.close();
+            screenTrack = null;
+            sharing = false;
+          }
+        } catch {
+          sharing = false;
+          api?.notify?.('Экран не включился. Разрешите показ экрана в браузере.', true);
+        }
+        button.classList.toggle('on', sharing);
       };
       phase = 'joining';
       try {
-        await call.join({ url, token });
+        await client.join(payload.appId, payload.channel, payload.token, payload.uid || null);
         phase = 'joined';
-        joined = true;
       } catch (error) {
-        note(error);
+        const text = agoraFailText(error);
+        if (text) reason = text;
         phase = 'failed';
         showFail(reason || 'Не удалось войти в звонок. Откройте его ещё раз.');
-      }
-    };
-    loadDaily((error) => {
-      if (error?.message === 'no-call-object') {
-        showFail('Видеосвязь загрузилась, но браузер её не открыл. Обновите страницу и попробуйте ещё раз.');
+        try { await client.leave(); } catch { /* вход не состоялся */ }
         return;
       }
+      try {
+        [audioTrack, videoTrack] = await Agora.createMicrophoneAndCameraTracks();
+        videoTrack.play(layer.querySelector('#localSlot'));
+        hideFace(true);
+        await client.publish([audioTrack, videoTrack]);
+      } catch (error) {
+        const text = agoraFailText(error) || 'Камера или микрофон не открылись. Разрешите их в браузере — звонок уже идёт.';
+        const caption = layer.querySelector('#callCaption');
+        if (caption) caption.textContent = text;
+        api?.notify?.(text, true);
+      }
+    };
+    loadAgora((error) => {
       if (error) {
         showFail('Не удалось загрузить видеосвязь с сайта школы. Обновите страницу и откройте звонок ещё раз.');
         return;
@@ -513,7 +516,7 @@
       <button type="button" class="tile t2" data-open="people"><span class="ib">☺</span><b>Люди</b><span class="s">Роли без кодов</span></button>
       <button type="button" class="tile t4" data-open="prices"><span class="ib">★</span><b>Цены</b><span class="s">Предмет и преподаватель</span></button>
       <button type="button" class="tile t3" data-open="balances"><span class="ib">₽</span><b>Балансы</b><span class="s">Начислить или поправить</span></button>
-      <button type="button" class="tile t5" id="videoTile" data-open="video-usage"><span class="ib">▶</span><b>Видеосвязь</b><span class="s" id="videoUse">примерно, по истории звонков</span></button>
+      <button type="button" class="tile t5" id="videoTile" data-open="video-usage"><span class="ib">▶</span><b>Видеосвязь</b><span class="s" id="videoUse">10 000 бесплатных минут в месяц</span></button>
     </div></div>    <div class="tiles-join stack"><div id="practiceRing"></div><button type="button" class="gold" data-open="practice"><span>Попробовать видеозвонок</span><small>Коллега или ученик</small></button><button type="button" class="gold" data-open="more">Ещё</button></div></div>`;
     bind(api, state);
     fillVideo(api);
@@ -530,14 +533,8 @@
       const response = await fetch('/api/video/usage', { headers: { authorization: `Bearer ${token}` } });
       const data = await response.json().catch(() => ({}));
       if (data.connected === false) { line.textContent = 'не подключено'; return; }
-      if (!response.ok) { line.textContent = data.error || 'не удалось посчитать'; return; }
-      const used = Number(data.used) || 0;
-      const free = Number(data.free) || 10000;
-      const remaining = Number(data.remaining);
-      const left = Number.isFinite(remaining) ? remaining : Math.max(0, free - used);
-      const hours = Math.round(left / 120);
-      line.textContent = `использовано ${used.toLocaleString('ru-RU')} из ${free.toLocaleString('ru-RU')} мин · осталось ${left.toLocaleString('ru-RU')} · ≈ ${hours.toLocaleString('ru-RU')} ч уроков один на один · примерно, по истории звонков`;
-      if (left < 1000) tile?.classList.add('warn');
+      if (!response.ok) { line.textContent = data.error || 'не удалось открыть'; return; }
+      line.textContent = '10 000 бесплатных минут в месяц · точную цифру смотрите в кабинете Agora';
     } catch {
       line.textContent = 'не подключено';
     }
@@ -607,30 +604,23 @@
   }
 
   async function paintVideoUsage(api, state) {
-    state.root.innerHTML = shell(`${bar('Админ')}<h2 class="tiles-title">Видеосвязь</h2><div class="tiles-sheet"><div class="v1-hero" style="text-align:center" id="usageHero"><div class="v1-hint" style="color:#ead8ad">БЕСПЛАТНЫЙ ЛИМИТ DAILY</div><div class="big">…</div><div>минут осталось</div></div></div>`);
+    state.root.innerHTML = shell(`${bar('Админ')}<h2 class="tiles-title">Видеосвязь</h2><div class="tiles-sheet"><div class="v1-hero" style="text-align:center" id="usageHero"><div class="v1-hint" style="color:#ead8ad">БЕСПЛАТНЫЙ ЛИМИТ AGORA</div><div class="big">…</div></div></div>`);
     bind(api, state);
+    const hero = state.root.querySelector('#usageHero');
     if (!api.db?.auth) {
-      const hero = state.root.querySelector('#usageHero');
-      if (hero) hero.innerHTML = '<div class="v1-hint" style="color:#ead8ad">БЕСПЛАТНЫЙ ЛИМИТ DAILY</div><div class="big" style="font-size:32px">не подключено</div><div class="sub">примерно, по истории звонков</div>';
+      if (hero) hero.innerHTML = '<div class="v1-hint" style="color:#ead8ad">БЕСПЛАТНЫЙ ЛИМИТ AGORA</div><div class="big" style="font-size:32px">не подключено</div><div class="sub">Нужны ключи Agora на сервере</div>';
       return;
     }
     const session = await api.db.auth.getSession();
     const token = session.data.session?.access_token || '';
     const response = await fetch('/api/video/usage', { headers: { authorization: `Bearer ${token}` } });
     const data = await response.json().catch(() => ({}));
-    const hero = state.root.querySelector('#usageHero');
     if (!hero) return;
     if (data.connected === false || !response.ok) {
-      hero.innerHTML = '<div class="v1-hint" style="color:#ead8ad">БЕСПЛАТНЫЙ ЛИМИТ DAILY</div><div class="big" style="font-size:36px">не подключено</div><div class="sub">примерно, по истории звонков</div>';
+      hero.innerHTML = '<div class="v1-hint" style="color:#ead8ad">БЕСПЛАТНЫЙ ЛИМИТ AGORA</div><div class="big" style="font-size:36px">не подключено</div><div class="sub">Нужны ключи Agora на сервере</div>';
       return;
     }
-    const used = Number(data.used) || 0;
-    const free = Number(data.free) || 10000;
-    const left = Number.isFinite(Number(data.remaining)) ? Number(data.remaining) : Math.max(0, free - used);
-    const hours = Math.round(left / 120);
-    if (left < 1000) hero.classList.add('warn');
-    hero.innerHTML = `<div class="v1-hint" style="color:#ead8ad">БЕСПЛАТНЫЙ ЛИМИТ DAILY</div><div class="big">${left.toLocaleString('ru-RU')}</div><div style="font:700 18px Gelasio,Georgia,serif;margin-top:6px">минут осталось</div><div class="sub">из ${free.toLocaleString('ru-RU')} в этом месяце · ≈ ${hours.toLocaleString('ru-RU')} ч уроков один на один</div><div class="v1-meter"><i style="width:${Math.min(100, Math.round((used / free) * 100))}%"></i></div>`;
-    hero.insertAdjacentHTML('afterend', `<div class="v1-soft" style="text-align:center"><div class="v1-hint">Потрачено</div><div style="font:700 36px Gelasio,Georgia,serif">${used.toLocaleString('ru-RU')} мин</div></div><div class="v1-soft"><h3 style="font:700 18px Gelasio,Georgia,serif">Как считается</h3><p class="v1-hint">Минуты считаются на каждого участника. Часовой урок один на один ≈ 120 минут. Цифра примерная — по истории звонков Daily.</p></div>`);
+    hero.innerHTML = '<div class="v1-hint" style="color:#ead8ad">БЕСПЛАТНЫЙ ЛИМИТ AGORA</div><div class="big">10 000</div><div style="font:700 18px Gelasio,Georgia,serif;margin-top:6px">минут в месяц</div><div class="sub">Карта не нужна. Точную цифру потраченного смотрите в кабинете Agora — здесь она не выдумывается.</div>';
   }
 
   async function paintRequests(api, state) {
