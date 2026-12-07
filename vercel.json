@@ -1,3 +1,10 @@
 {
-  "installCommand": "npm install --omit=dev --no-audit --no-fund"
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "",
+  "outputDirectory": ".",
+  "rewrites": [
+    { "source": "/portal", "destination": "/portal.html" },
+    { "source": "/portal/", "destination": "/portal.html" }
+  ]
 }

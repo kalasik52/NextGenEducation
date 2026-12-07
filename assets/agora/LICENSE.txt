@@ -1,0 +1,1 @@
+Agora Web SDK NG 4.24.10. Copyright Agora Inc. Self-hosted so the cabinet does not load it from a CDN.

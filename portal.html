@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0d3025"><title>Личный кабинет — NG Education</title>
+    <script>document.documentElement.classList.add('js');try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('reduced')}catch(e){}</script>
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="festive.css"><link rel="stylesheet" href="portal-tiles.css">
+</head>
+<body class="portal-body">
+<div class="winter-snowfall" aria-hidden="true"><span>❄</span><span>✧</span><span>❄</span><span>·</span><span>✦</span><span>❄</span><span>✧</span><span>❄</span><span>·</span><span>✦</span><span>❄</span><span>✧</span><span>❄</span><span>·</span><span>❄</span><span>✦</span></div>
+<header class="site-header portal-header"><a class='brand' href='/'><picture><source srcset="assets/ng-logo.webp" type="image/webp"><img class="brand-logo" src="assets/ng-logo.jpg" alt="NG Education"></picture><span class="brand-name">NG EDUCATION</span></a><div class="portal-head-actions"><div id="notifyBell"></div><span class="header-winter-note" aria-label="Зимний сезон">❄ Зима 2026/27</span><a class='back-site' href='/'>← На сайт</a><button class="button button-primary" id="logoutBtn" hidden>Выйти</button></div></header>
+<div class="portal-seasonal-strip"><span aria-hidden="true">✦</span><b>Зимний сезон 2026/27</b><span>Учиться, расти и отмечать свои достижения</span><span class="portal-seasonal-sparkle" aria-hidden="true">❄ ✧ ❄</span></div>
+<main class="portal-wrap">
+  <section id="authView" class="auth-layout">
+    <div class="auth-intro"><div class="section-kicker">NG EDUCATION / ЛИЧНОЕ ПРОСТРАНСТВО</div><span class="winter-stamp">✦ ЗИМНИЙ СЕЗОН 2026/27 ✦</span><h1>Ваш путь к знаниям<br><span class="serif-accent">в одном месте.</span></h1><p>Расписание, задания, результаты и связь с преподавателем — в личном кабинете NG Education.</p><div class="auth-points"><span>✳ Понятное обучение</span><span>✳ Поддержка преподавателя</span><span>✳ Видимый прогресс</span></div><div class="auth-tree" data-tree="auth"></div></div>
+    <div class="auth-card">
+      <div class="auth-tabs"><button class="active" data-auth-tab="login">Войти</button><button data-auth-tab="signup">Создать аккаунт</button><button data-auth-tab="request">Оставить заявку</button></div>
+      <form id="loginForm" class="auth-form"><h2>С возвращением</h2><label>Электронная почта<input type="email" name="email" required autocomplete="email" placeholder="name@example.com"></label><label>Пароль<input type="password" name="password" required autocomplete="current-password" placeholder="Ваш пароль"></label><button class="button button-primary full" type="submit">Войти в кабинет ↗</button><p class="form-note" id="loginNote"></p><button class="text-button" type="button" id="forgotBtn">Забыли пароль?</button></form>
+      <form id="signupForm" class="auth-form" hidden><h2>Создать аккаунт</h2><div class="account-choice-wrap"><span class="account-choice-label">Кто регистрируется?</span><div class="account-choice-grid" role="group" aria-label="Тип аккаунта"><button type="button" class="account-choice active" data-account-type="student"><span class="account-choice-icon">✎</span><span><b>Я ученик</b><small>Моё расписание и задания</small></span></button><button type="button" class="account-choice" data-account-type="parent"><span class="account-choice-icon">⌂</span><span><b>Я родитель</b><small>Контроль обучения ребёнка</small></span></button></div><select name="account_type" id="signupAccountType" class="visually-hidden" tabindex="-1" aria-hidden="true"><option value="student">Ученик</option><option value="parent">Родитель</option></select></div><label>Имя и фамилия<input name="full_name" required autocomplete="name" placeholder="Как к вам обращаться"></label><label id="signupChildNameWrap" hidden>Имя ребёнка<input name="child_name" autocomplete="name" placeholder="Имя и фамилия ребёнка"></label><label>Электронная почта<input type="email" name="email" required autocomplete="email" placeholder="name@example.com"></label><label>Пароль (не менее 8 символов)<input type="password" name="password" minlength="8" required autocomplete="new-password" placeholder="Придумайте пароль"></label><p class="form-note" id="signupRoleNote">После регистрации подтвердите почту по письму и войдите в кабинет. Если письма нет, обратитесь к администратору школы.</p><label class="consent-row"><input type="checkbox" name="consent" required> <span>Я принимаю <a href="/offer.html" target="_blank" rel="noopener">договор-оферту</a> и даю согласие на <a href="/privacy.html" target="_blank" rel="noopener">обработку персональных данных</a>.</span></label><button class="button button-primary full" type="submit">Зарегистрироваться ↗</button><p class="form-note" id="signupNote"></p></form>
+      <form id="requestForm" class="auth-form" hidden><h2>Заявка на обучение</h2><p class="form-note">Оставьте контакты — команда NG Education свяжется с вами.</p><label>Имя и фамилия<input name="full_name" required placeholder="Ваше имя"></label><label>Возраст ученика<input name="age" type="number" min="1" max="100" placeholder="Например, 14"></label><label>Контактный телефон<input name="phone" required placeholder="+7 ..."></label><label>Электронная почта<input name="email" type="email" required placeholder="name@example.com"></label><label>Предмет<select name="subject_id"><option value="">Предмет уточним позже</option></select></label><label>Текущий уровень<input name="level" placeholder="Например, A2 / начальный"></label><label>Цель обучения<textarea name="goal" rows="2" placeholder="Для чего нужно обучение?"></textarea></label><label>Дополнительная информация<textarea name="message" rows="2" placeholder="Удобное время, пожелания и вопросы"></textarea></label><label class="consent-row"><input type="checkbox" name="consent" required> <span>Я принимаю <a href="/offer.html" target="_blank" rel="noopener">договор-оферту</a> и даю согласие на <a href="/privacy.html" target="_blank" rel="noopener">обработку персональных данных</a>.</span></label><button class="button button-primary full" type="submit">Отправить заявку ↗</button><p class="form-note" id="requestNote"></p></form>
+    </div>
+  </section>
+  <section id="dashboardView" hidden>
+    <div class="dashboard-top"><div><div class="section-kicker">ВАШЕ ПРОСТРАНСТВО NG EDUCATION</div><span class="winter-stamp winter-stamp-light">❄ ЗИМНИЙ СЕЗОН 2026/27</span><h1 id="welcomeTitle">Здравствуйте!</h1><p id="roleDescription">Всё важное об учёбе — в одном месте.</p></div><div class="dashboard-top-side"><div class="role-chip" id="roleChip">Ученик</div><div class="dashboard-top-note">Ваш следующий шаг начинается здесь <span>✦</span></div></div></div>
+    <div class="dashboard-grid"><aside class="dash-sidebar"><div class="profile-mini"><div class="profile-avatar" id="avatarInitials">NG</div><div><b id="profileName">Пользователь</b><small id="profileEmail"></small></div></div><button class="mobile-nav-toggle" id="mobileNavToggle" type="button" aria-expanded="false" aria-controls="dashNav"><span>Разделы кабинета</span><span class="mobile-nav-current" id="mobileNavCurrent">Главная</span><span class="mobile-nav-chevron" aria-hidden="true">⌄</span></button><nav id="dashNav">
+        <div class="nav-group-label">МОЁ ПРОСТРАНСТВО</div>
+        <button class="selected" data-section="overview" data-icon="⌂" data-roles="admin,teacher,student,parent">Сегодня</button>
+        <button data-section="notifications" data-icon="✦" data-roles="admin,teacher,student,parent">Уведомления</button>
+        <button data-section="schedule" data-icon="▦" data-roles="admin,teacher,student,parent">Расписание</button>
+        <button data-section="homework" data-icon="✎" data-roles="admin,teacher,student,parent">Задания</button>
+        <button data-section="grades" data-icon="★" data-roles="admin,teacher,student,parent">Оценки</button>
+        <button data-section="attendance" data-icon="✓" data-roles="admin,teacher,student,parent">Посещаемость</button>
+        <button data-section="family" data-icon="⌂" data-roles="parent,admin">Дети</button>
+        <button data-section="packages" data-icon="▤" data-roles="teacher,admin">Пакеты и цены</button>
+        <div class="nav-group-label nav-group-spaced">ОБУЧЕНИЕ И СВЯЗЬ</div>
+        <button data-section="subscriptions" data-icon="▤" data-roles="admin,student,parent">Баланс занятий</button>
+        <button data-section="payments" data-icon="₽" data-roles="admin,student,parent"><span>Оплата</span><span class="nav-maintenance-label" title="Раздел временно на технических работах">🛠 Техработы</span></button>
+        <button data-section="tests" data-icon="◈" data-roles="admin,teacher,student">Тесты</button>
+        <button data-section="messages" data-icon="✉" data-roles="admin,teacher,student,parent">Сообщения</button>
+        <button data-section="profile" data-icon="○" data-roles="admin,teacher,student,parent">Мой профиль</button>
+        <div class="nav-group-label nav-group-spaced admin-nav-label" hidden>АДМИНИСТРИРОВАНИЕ</div>
+        <button data-section="applications" data-icon="▣" class="admin-only" data-roles="admin" hidden>Заявки</button>
+        <button data-section="management" data-icon="⚙" class="admin-only" data-roles="admin" hidden>Пользователи</button>
+      </nav></aside>
+      <div class="dash-main"><div id="dashboardContent" aria-live="polite"></div></div></div>
+  </section>
+</main>
+<div class="portal-toast" id="portalToast" role="status"></div>
+<footer class="portal-footer">
+  <a class='portal-footer-brand' href='/'><picture><source srcset="assets/ng-logo.webp" type="image/webp"><img src="assets/ng-logo.jpg" alt="NG Education"></picture><b>NG EDUCATION</b></a>
+  <nav class="footer-legal" aria-label="Документы">
+    <a href="/offer.html">Оферта</a>
+    <a href="/services.html">Занятия</a>
+    <a href="/prices.html">Цены</a>
+    <a href="/payment-methods.html">Оплата</a>
+    <a href="/refund.html">Возврат</a>
+    <a href="/privacy.html">Данные</a>
+    <a href="/contacts.html">Реквизиты</a>
+  </nav>
+  <p class="footer-requisites">Исполнитель: Охотская Юлия Игоревна, самозанятый (НПД). ИНН 780544594889. Санкт-Петербург. Телефон <a href="tel:+79819056222">+7 981 905-62-22</a>. Почта <a href="mailto:bezrukovn59@gmail.com">bezrukovn59@gmail.com</a>.</p>
+  <span>© <span id="portalYear"></span> NG Education · Зимний сезон 2026/27</span>
+  <a href='/'>На главный сайт ↗</a>
+</footer>
+<script src="/assets/supabase/supabase-js-2.120.0.js" defer onerror="window.__ngSupabaseFailed=1"></script>
+<script src="supabase-config.js" defer></script>
+<script src="festive.js" defer></script>
+<script src="portal-tiles.js" defer></script>
+<script src="portal-patch.js" defer></script>
+<script src="portal.js" defer></script>
+</body></html>

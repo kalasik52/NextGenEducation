@@ -1,0 +1,1 @@
+agora-token 2.0.7 is used under the ISC license from https://www.npmjs.com/package/agora-token
