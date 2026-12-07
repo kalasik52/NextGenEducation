@@ -125,6 +125,54 @@
     return '';
   }
 
+  const CALL_SETTINGS_KEY = 'ng-call-settings';
+  const CALL_QUALITY = {
+    auto: { label: 'Авто', preset: '' },
+    low: { label: 'Ниже', preset: '240p_1' },
+    normal: { label: 'Обычное', preset: '480p_1' },
+    high: { label: 'Выше', preset: '720p_1' },
+  };
+
+  function clampVolume(value, fallback) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return fallback;
+    return Math.max(0, Math.min(100, Math.round(number)));
+  }
+
+  function readCallSettings() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CALL_SETTINGS_KEY) || '{}');
+      return {
+        quality: CALL_QUALITY[raw.quality] ? raw.quality : 'normal',
+        micId: String(raw.micId || ''),
+        camId: String(raw.camId || ''),
+        micVolume: clampVolume(raw.micVolume, 100),
+        playVolume: clampVolume(raw.playVolume, 100),
+        ans: raw.ans !== false,
+      };
+    } catch {
+      return { quality: 'normal', micId: '', camId: '', micVolume: 100, playVolume: 100, ans: true };
+    }
+  }
+
+  function saveCallSettings(patch) {
+    const next = { ...readCallSettings(), ...patch };
+    localStorage.setItem(CALL_SETTINGS_KEY, JSON.stringify(next));
+    const apply = window.__ngCallApply;
+    if (apply) apply(next);
+    return next;
+  }
+
+  function cameraEncoder() {
+    return CALL_QUALITY[readCallSettings().quality]?.preset || '';
+  }
+
+  function micTrackOptions(settings) {
+    const options = { AEC: true, ANS: settings.ans !== false, AGC: true };
+    if (settings.micId) options.microphoneId = settings.micId;
+    return options;
+  }
+
   function openAgora(payload, lesson, api, titleText) {
     const title = titleText || (lesson && api ? `${api.subjectName(lesson.subject_id)}` : 'Урок');
     const who = lesson && api ? api.personName(lesson.teacher_id, 'Преподаватель') : (payload?.peer_name || '');
@@ -137,6 +185,7 @@
         <div><button type="button" class="cbtn on" id="micBtn" aria-label="Микрофон">М</button><span class="cap">Микрофон</span></div>
         <div><button type="button" class="cbtn on" id="camBtn" aria-label="Камера">К</button><span class="cap">Камера</span></div>
         <div><button type="button" class="cbtn" id="shareBtn" aria-label="Экран">Э</button><span class="cap">Экран</span></div>
+        ${api?.isTeacher?.() ? '<div><button type="button" class="cbtn" id="freezeBtn" aria-label="Заморозить экран">❚❚</button><span class="cap" id="freezeCap">Заморозить</span></div>' : ''}
         <div><button type="button" class="cbtn hang" id="leaveCall" aria-label="Выйти">×</button><span class="cap">Выйти</span></div>
       </div>`;
     document.body.appendChild(layer);
@@ -144,7 +193,11 @@
     let audioTrack = null;
     let videoTrack = null;
     let screenTrack = null;
+    let screenOwner = null;
+    let freezeStream = null;
+    let frozen = false;
     let audioOn = true;
+    let audioAns = true;
     let videoOn = true;
     let sharing = false;
     let failed = false;
@@ -152,17 +205,22 @@
     let phase = 'starting';
     let reason = '';
     const closeTracks = () => {
-      [audioTrack, videoTrack, screenTrack].forEach((track) => {
+      [audioTrack, videoTrack, screenTrack, screenOwner].forEach((track) => {
         try { track?.stop(); track?.close(); } catch { /* уже закрыт */ }
       });
+      try { freezeStream?.getTracks().forEach((track) => track.stop()); } catch { /* уже закрыт */ }
       audioTrack = null;
       videoTrack = null;
       screenTrack = null;
+      screenOwner = null;
+      freezeStream = null;
+      frozen = false;
     };
     const hangup = async () => {
       const current = client;
       client = null;
       window.__ngAgoraClient = null;
+      window.__ngCallApply = null;
       closeTracks();
       try { await current?.leave(); } catch { /* уже вышли */ }
       layer.remove();
@@ -220,7 +278,10 @@
             user.videoTrack.play(layer.querySelector('#remoteSlot'));
             hideFace(false);
           }
-          if (mediaType === 'audio' && user.audioTrack) user.audioTrack.play();
+          if (mediaType === 'audio' && user.audioTrack) {
+            try { user.audioTrack.setVolume(readCallSettings().playVolume); } catch { /* громкость по умолчанию */ }
+            user.audioTrack.play();
+          }
         } catch { /* следующий пакет дорожки */ }
       });
       const say = (text) => {
@@ -240,8 +301,11 @@
       };
       const openMic = async () => {
         if (audioTrack || !client || phase !== 'joined') return audioTrack ? true : false;
+        const settings = readCallSettings();
         try {
-          audioTrack = await window.AgoraRTC.createMicrophoneAudioTrack();
+          audioTrack = await window.AgoraRTC.createMicrophoneAudioTrack(micTrackOptions(settings));
+          audioAns = settings.ans !== false;
+          try { audioTrack.setVolume(settings.micVolume); } catch { /* громкость по умолчанию */ }
           await client.publish(audioTrack);
           audioOn = true;
           mark('#micBtn', true);
@@ -256,8 +320,12 @@
       };
       const openCam = async () => {
         if (videoTrack || !client || phase !== 'joined') return videoTrack ? true : false;
+        const settings = readCallSettings();
+        const options = {};
+        if (settings.camId) options.cameraId = settings.camId;
+        if (cameraEncoder()) options.encoderConfig = cameraEncoder();
         try {
-          videoTrack = await window.AgoraRTC.createCameraVideoTrack();
+          videoTrack = await window.AgoraRTC.createCameraVideoTrack(options);
           videoTrack.play(layer.querySelector('#localSlot'));
           hideFace(true);
           await client.publish(videoTrack);
@@ -274,6 +342,37 @@
           return error;
         }
       };
+      window.__ngCallApply = async (settings) => {
+        const wantAns = settings.ans !== false;
+        if (audioTrack && wantAns !== audioAns && phase === 'joined') {
+          const wasOn = audioOn;
+          try { await client.unpublish(audioTrack); } catch { /* уже снято */ }
+          try { audioTrack.close(); } catch { /* уже закрыт */ }
+          audioTrack = null;
+          const result = await openMic();
+          if (result === true && audioTrack && !wasOn) {
+            audioOn = false;
+            try { await audioTrack.setEnabled(false); } catch { /* микрофон останется включённым */ }
+            mark('#micBtn', false);
+          }
+        } else if (audioTrack) {
+          try { audioTrack.setVolume(settings.micVolume); } catch { /* громкость по умолчанию */ }
+          if (settings.micId && audioTrack.setDevice) {
+            try { await audioTrack.setDevice(settings.micId); } catch { /* устройство занято */ }
+          }
+        }
+        if (videoTrack) {
+          if (settings.camId && videoTrack.setDevice) {
+            try { await videoTrack.setDevice(settings.camId); } catch { /* устройство занято */ }
+          }
+          if (cameraEncoder() && videoTrack.setEncoderConfiguration) {
+            try { await videoTrack.setEncoderConfiguration(cameraEncoder()); } catch { /* качество останется прежним */ }
+          }
+        }
+        try {
+          client?.remoteUsers?.forEach((user) => user.audioTrack?.setVolume(settings.playVolume));
+        } catch { /* собеседник ещё без звука */ }
+      };
       layer.querySelector('#micBtn').onclick = async () => {
         if (!client || phase !== 'joined') return;
         if (!audioTrack) {
@@ -285,6 +384,7 @@
         }
         audioOn = !audioOn;
         await audioTrack.setEnabled(audioOn);
+        try { audioTrack.setVolume(readCallSettings().micVolume); } catch { /* громкость по умолчанию */ }
         mark('#micBtn', audioOn);
       };
       layer.querySelector('#camBtn').onclick = async () => {
@@ -302,25 +402,45 @@
         const face = layer.querySelector('#localFace');
         if (face) face.hidden = videoOn;
       };
+      const clearFreeze = () => {
+        try { freezeStream?.getTracks().forEach((track) => track.stop()); } catch { /* уже закрыт */ }
+        freezeStream = null;
+        frozen = false;
+        const cap = layer.querySelector('#freezeCap');
+        const button = layer.querySelector('#freezeBtn');
+        if (cap) cap.textContent = 'Заморозить';
+        button?.classList.remove('on');
+      };
+      const stopShare = async () => {
+        clearFreeze();
+        try { if (screenTrack) await client.unpublish(screenTrack); } catch { /* уже снято */ }
+        try { screenTrack?.close(); } catch { /* уже закрыт */ }
+        if (screenOwner && screenOwner !== screenTrack) {
+          try { screenOwner.close(); } catch { /* уже закрыт */ }
+        }
+        screenTrack = null;
+        screenOwner = null;
+        sharing = false;
+        layer.querySelector('#shareBtn')?.classList.remove('on');
+      };
       layer.querySelector('#shareBtn').onclick = async () => {
         if (!client || phase !== 'joined') return;
         const button = layer.querySelector('#shareBtn');
         try {
           if (!sharing) {
-            screenTrack = await Agora.createScreenVideoTrack({ encoderConfig: '1080p_1' }, 'disable');
+            const preset = cameraEncoder() || '1080p_1';
+            screenTrack = await Agora.createScreenVideoTrack({ encoderConfig: preset }, 'disable');
+            screenOwner = screenTrack;
+            const hold = document.createElement('div');
+            hold.setAttribute('aria-hidden', 'true');
+            hold.style.cssText = 'position:fixed;left:-999px;top:0;width:160px;height:90px;overflow:hidden';
+            layer.appendChild(hold);
+            try { screenTrack.play(hold); } catch { /* кадр всё равно можно снять позже */ }
             await client.publish(screenTrack);
             sharing = true;
-            screenTrack.on('track-ended', async () => {
-              sharing = false;
-              button.classList.remove('on');
-              try { await client.unpublish(screenTrack); screenTrack.close(); } catch { /* уже закрыт */ }
-              screenTrack = null;
-            });
-          } else if (screenTrack) {
-            await client.unpublish(screenTrack);
-            screenTrack.close();
-            screenTrack = null;
-            sharing = false;
+            screenTrack.on('track-ended', () => { if (!frozen) stopShare(); });
+          } else {
+            await stopShare();
           }
         } catch {
           sharing = false;
@@ -328,6 +448,51 @@
         }
         button.classList.toggle('on', sharing);
       };
+      layer.querySelector('#freezeBtn')?.addEventListener('click', async () => {
+        if (!api?.isTeacher?.() || !client || phase !== 'joined') return;
+        if (!sharing || !screenTrack) {
+          api?.notify?.('Сначала включите показ экрана, затем его можно заморозить.', true);
+          return;
+        }
+        if (!frozen) {
+          const frame = screenTrack.getCurrentFrameData?.();
+          if (!frame?.width) {
+            api?.notify?.('Кадр экрана ещё не готов. Подождите секунду и нажмите снова.', true);
+            return;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = frame.width;
+          canvas.height = frame.height;
+          canvas.getContext('2d').putImageData(frame, 0, 0);
+          const stream = canvas.captureStream(8);
+          frozen = true;
+          try {
+            await screenTrack.replaceTrack(stream.getVideoTracks()[0], true);
+            freezeStream = stream;
+            layer.querySelector('#freezeBtn')?.classList.add('on');
+            const cap = layer.querySelector('#freezeCap');
+            if (cap) cap.textContent = 'Живой';
+            say('Экран заморожен. Вас по-прежнему слышно.');
+          } catch {
+            frozen = false;
+            try { stream.getTracks().forEach((track) => track.stop()); } catch { /* уже закрыт */ }
+            api?.notify?.('Не удалось заморозить экран. Показ продолжается.', true);
+          }
+          return;
+        }
+        try {
+          const preset = cameraEncoder() || '1080p_1';
+          const fresh = await Agora.createScreenVideoTrack({ encoderConfig: preset }, 'disable');
+          await screenTrack.replaceTrack(fresh.getMediaStreamTrack(), true);
+          screenOwner = fresh;
+          clearFreeze();
+          sharing = true;
+          layer.querySelector('#shareBtn')?.classList.add('on');
+          say('Снова показываете экран вживую.');
+        } catch {
+          api?.notify?.('Живой экран не включился. Замороженный кадр остаётся.', true);
+        }
+      });
       phase = 'joining';
       try {
         await client.join(payload.appId, payload.channel, payload.token, payload.uid || null);
@@ -385,6 +550,74 @@
     return name ? `Привет,<br>${api.esc(name)}!` : 'Привет!';
   }
 
+  async function paintCallSettings(api, state) {
+    const current = readCallSettings();
+    const chips = Object.entries(CALL_QUALITY).map(([id, item]) => `<button type="button" class="v1-chip ${current.quality === id ? 'on' : ''}" data-quality="${id}">${item.label}</button>`).join('');
+    state.root.innerHTML = shell(`${bar('Звонок')}<h2 class="tiles-title">Настройки звонка</h2><div class="tiles-sheet"><p class="v1-hint">Сохраняется на этом устройстве. Подхватывается в звонке и когда вы снова включаете микрофон или камеру.</p><div class="v1-soft"><p class="lbl">Качество видео</p><div style="display:flex;gap:8px;flex-wrap:wrap" id="qualityPicks">${chips}</div></div><div class="v1-soft"><label class="lbl">Микрофон<select class="field" id="micPick"><option value="">Как выберет устройство</option></select></label><label class="lbl">Громкость вашего голоса<input id="micVol" type="range" min="0" max="100" value="${current.micVolume}"></label><button type="button" class="v1-chip ${current.ans ? 'on' : ''}" id="ansToggle" aria-pressed="${current.ans ? 'true' : 'false'}">Шумоподавление</button><p class="v1-hint">Убирает фоновый шум, чтобы собеседнику было слышнее. По умолчанию включено.</p><label class="lbl">Камера<select class="field" id="camPick"><option value="">Как выберет устройство</option></select></label><label class="lbl">Громкость собеседника<input id="playVol" type="range" min="0" max="100" value="${current.playVolume}"></label></div><p class="v1-hint" id="deviceHint">Названия появятся после разрешения на микрофон и камеру.</p><button type="button" class="tiles-cta gold" id="allowDevices" style="min-height:56px">Показать микрофоны и камеры</button></div>`);
+    bind(api, state);
+    const fill = (list, select, selected) => {
+      const keep = selected || select.value;
+      const blank = '<option value="">Как выберет устройство</option>';
+      select.innerHTML = blank + list.map((item) => `<option value="${api.esc(item.deviceId)}">${api.esc(item.label || 'Без названия')}</option>`).join('');
+      select.value = [...select.options].some((option) => option.value === keep) ? keep : '';
+    };
+    const loadDevices = async () => {
+      const hint = state.root.querySelector('#deviceHint');
+      try {
+        await new Promise((resolve, reject) => loadAgora((error) => (error ? reject(error) : resolve())));
+        const devices = await window.AgoraRTC.getDevices();
+        const mics = devices.filter((item) => item.kind === 'audioinput');
+        const cams = devices.filter((item) => item.kind === 'videoinput');
+        const settings = readCallSettings();
+        fill(mics, state.root.querySelector('#micPick'), settings.micId);
+        fill(cams, state.root.querySelector('#camPick'), settings.camId);
+        if (hint) hint.textContent = mics.length || cams.length ? 'Выбор сохраняется сразу.' : 'Устройств не видно. Разрешите доступ кнопкой ниже.';
+      } catch {
+        if (hint) hint.textContent = 'Список устройств не открылся. Обновите страницу и попробуйте ещё раз.';
+      }
+    };
+    state.root.querySelector('#qualityPicks').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-quality]');
+      if (!button) return;
+      saveCallSettings({ quality: button.dataset.quality });
+      state.root.querySelectorAll('[data-quality]').forEach((item) => item.classList.toggle('on', item === button));
+      api.notify?.('Качество сохранено.');
+    });
+    state.root.querySelector('#micPick').addEventListener('change', (event) => {
+      saveCallSettings({ micId: event.target.value });
+    });
+    state.root.querySelector('#ansToggle').addEventListener('click', () => {
+      const next = !readCallSettings().ans;
+      saveCallSettings({ ans: next });
+      const button = state.root.querySelector('#ansToggle');
+      button.classList.toggle('on', next);
+      button.setAttribute('aria-pressed', next ? 'true' : 'false');
+      api.notify?.(next ? 'Шумоподавление включено.' : 'Шумоподавление выключено.');
+    });
+    state.root.querySelector('#camPick').addEventListener('change', (event) => {
+      saveCallSettings({ camId: event.target.value });
+    });
+    state.root.querySelector('#micVol').addEventListener('input', (event) => {
+      saveCallSettings({ micVolume: Number(event.target.value) });
+    });
+    state.root.querySelector('#playVol').addEventListener('input', (event) => {
+      saveCallSettings({ playVolume: Number(event.target.value) });
+    });
+    state.root.querySelector('#allowDevices').onclick = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+        stream.getTracks().forEach((track) => track.stop());
+      } catch {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          stream.getTracks().forEach((track) => track.stop());
+        } catch { /* список может остаться без названий */ }
+      }
+      await loadDevices();
+    };
+    loadDevices();
+  }
+
   function paintHome(api, state) {
     const root = state.root;
     const role = api?.profile?.role || state.previewRole;
@@ -403,7 +636,8 @@
         <button type="button" class="tile t1" data-open="today"><span class="ib">▦</span><b>Уроки сегодня</b><span class="s">${today.length ? `${today.length} на сегодня` : 'Сегодня уроков нет'}</span></button>
         <button type="button" class="tile t2" data-open="schedule"><span class="ib">✎</span><b>Занятия</b><span class="s">${next ? api.esc(api.fmtDate(next.starts_at)) : 'Дальше по расписанию'}</span></button>
         <button type="button" class="tile t3" data-open="practice"><span class="ib">▶</span><b>Попробовать видеозвонок</b><span class="s">Коллега или ученик</span></button>
-        <button type="button" class="tile t4" data-open="more"><span class="ib">☺</span><b>Ещё</b><span class="s">Оценки, тесты, домашка</span></button>
+        <button type="button" class="tile t4" data-open="call-settings"><span class="ib">⚙</span><b>Настройки звонка</b><span class="s">Камера, микрофон, звук</span></button>
+        <button type="button" class="tile t2" data-open="more"><span class="ib">☺</span><b>Ещё</b><span class="s">Оценки, тесты, домашка</span></button>
       </div></div><div class="tiles-join"><button type="button" class="${joinable ? 'gold' : 'off'}" data-join="${next && joinable ? api.esc(next.id) : ''}" ${joinable ? '' : 'disabled'}><span>Войти на урок</span><small>${next ? `${api.esc(api.subjectName(next.subject_id))} · ${api.esc(api.fmtDate(next.starts_at))}` : 'Когда появится занятие, кнопка откроется за 15 минут'}</small></button></div></div>`;
       bind(api, state);
       watchPractice(api, state);
@@ -423,6 +657,7 @@
       <button type="button" class="tile t1" data-open="schedule"><span class="ib">▦</span><b>Занятия</b><span class="s">${next ? api.esc(api.fmtDate(next.starts_at)) : 'Пока нет уроков'}</span></button>
       <button type="button" class="tile t2" data-open="homework"><span class="ib">✎</span>${todo.length ? `<span class="bd">${todo.length}</span>` : ''}<b>Домашка</b><span class="s">${todo.length ? `${todo.length} нужно сдать` : 'Новых заданий нет'}</span></button>
       <button type="button" class="tile t3" data-open="balance"><span class="ib">₽</span><b>Баланс</b><span class="s">Осталось ${left}</span></button>
+      <button type="button" class="tile t2" data-open="call-settings"><span class="ib">⚙</span><b>Настройки звонка</b><span class="s">Камера, микрофон, звук</span></button>
       ${familyTile}
     </div></div><div class="tiles-join stack"><div id="practiceRing"></div>${parentCall}<button type="button" class="${joinable ? 'gold' : 'off'}" data-join="${next ? api.esc(next.id) : ''}" ${joinable ? '' : 'disabled'}><span>Войти на урок</span><small>${next ? `${api.esc(api.subjectName(next.subject_id))} · ${api.esc(api.fmtDate(next.starts_at))}` : 'Когда появится занятие, кнопка откроется за 15 минут'}</small></button></div></div>`;
     bind(api, state);
@@ -579,6 +814,7 @@
       <button type="button" class="tile t2" data-open="people"><span class="ib">☺</span><b>Люди</b><span class="s">Роли без кодов</span></button>
       <button type="button" class="tile t4" data-open="prices"><span class="ib">★</span><b>Цены</b><span class="s">Предмет и преподаватель</span></button>
       <button type="button" class="tile t3" data-open="balances"><span class="ib">₽</span><b>Балансы</b><span class="s">Начислить или поправить</span></button>
+      <button type="button" class="tile t2" data-open="call-settings"><span class="ib">⚙</span><b>Настройки звонка</b><span class="s">Камера, микрофон, звук</span></button>
       <button type="button" class="tile t5" id="videoTile" data-open="video-usage"><span class="ib">▶</span><b>Видеосвязь</b><span class="s" id="videoUse">10 000 бесплатных минут в месяц</span></button>
     </div></div>    <div class="tiles-join stack"><div id="practiceRing"></div><button type="button" class="gold" data-open="practice"><span>Попробовать видеозвонок</span><small>Коллега или ученик</small></button><button type="button" class="gold" data-open="more">Ещё</button></div></div>`;
     bind(api, state);
@@ -1089,6 +1325,7 @@
     else if (screen === 'tests') paintTests(api, fake);
     else if (screen === 'review') paintReview(api, fake);
     else if (screen === 'practice') paintPractice(api, fake);
+    else if (screen === 'call-settings') paintCallSettings(api, fake);
     else if (screen === 'today') paintTeacher(null, { ...fake, root });
     else if (screen === 'schedule') paintSchedule(api, fake);
     else if (screen === 'homework') paintHomework(api, fake);
@@ -1161,6 +1398,7 @@
     else if (state.screen === 'profile') paintProfile(api, state);
     else if (state.screen === 'review') paintReview(api, state);
     else if (state.screen === 'practice') paintPractice(api, state);
+    else if (state.screen === 'call-settings') paintCallSettings(api, state);
     else if (state.screen === 'today') paintTeacher(api, state);
     else if (api.isTeacher()) paintHome(api, state);
     else if (api.isAdmin()) paintAdmin(api, state);
