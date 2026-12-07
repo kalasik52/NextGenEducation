@@ -120,7 +120,16 @@
   }
 
   function callFailText(event) {
-    const type = event?.error?.type || event?.type || '';
+    const err = event?.error;
+    const type = String((err && typeof err === 'object' && err.type) || event?.type || '');
+    const raw = String(
+      (err && typeof err === 'object' && (err.msg || err.message))
+      || event?.errorMsg
+      || (typeof err === 'string' ? err : '')
+      || event?.message
+      || '',
+    );
+    const where = String((err && typeof err === 'object' && err.details && err.details.on) || '');
     const text = {
       'end-of-life': 'Видеосвязь в кабинете устарела и сразу закрывалась. Обновите страницу и откройте звонок ещё раз.',
       'not-allowed': 'Комната не пустила в звонок. Войдите в кабинет ещё раз и откройте звонок снова.',
@@ -134,9 +143,11 @@
       'connection-error': 'Не удалось подключиться к видеосвязи. Проверьте интернет и откройте звонок ещё раз.',
     };
     if (text[type]) return text[type];
-    const raw = String(event?.errorMsg || event?.error?.msg || event?.message || '');
     if (/end of life|no longer supported|unsupported version/i.test(raw)) return text['end-of-life'];
-    return 'Звонок закрылся до входа. Откройте его ещё раз.';
+    if (where === 'load' || where === 'join' || where === 'rtc-connection' || /unable to set up|rejoin|bundle|websocket|network|signaling|timed out|timeout|failed to load|connection|fetch/i.test(raw)) return text['connection-error'];
+    if (/not allowed|token|private room/i.test(raw)) return text['not-allowed'];
+    if (raw) return `Звонок не открылся: ${raw}`;
+    return '';
   }
 
   function openDaily(url, token, lesson, api, titleText) {
@@ -161,6 +172,8 @@
     let joined = false;
     let failed = false;
     let endedByUser = false;
+    let phase = 'starting';
+    let reason = '';
     const hangup = async () => {
       const current = call;
       call = null;
@@ -172,13 +185,18 @@
       } catch { /* уже закрыт */ }
       layer.remove();
     };
+    const note = (event) => {
+      const text = callFailText(event);
+      if (text) reason = text;
+    };
     const showFail = (message) => {
-      if (failed) return;
+      if (failed || endedByUser) return;
       failed = true;
       const stage = layer.querySelector('.stage');
       const live = layer.querySelector('.live');
       if (live) live.textContent = 'Звонок не открылся';
       if (stage) stage.innerHTML = `<div class="call-fail"><b>Звонок не начался</b><p>${safe(message)}</p></div>`;
+      if (phase === 'joining') return;
       const current = call;
       call = null;
       try { if (current && !current.isDestroyed?.()) current.destroy(); } catch { /* уже закрыт */ }
@@ -208,7 +226,7 @@
       }
       try {
         const prev = Daily.getCallInstance?.();
-        if (prev && !prev.isDestroyed?.()) prev.destroy();
+        if (prev && !prev.isDestroyed?.()) await prev.destroy();
       } catch { /* старого звонка нет */ }
       try {
         call = Daily.createCallObject();
@@ -217,12 +235,18 @@
         return;
       }
       call.on('track-started', (event) => { if (event.track) attach(event.track, event.participant?.local); });
-      call.on('joined-meeting', () => { joined = true; });
-      call.on('error', (event) => showFail(callFailText(event)));
+      call.on('joined-meeting', () => { joined = true; phase = 'joined'; });
+      call.on('error', (event) => { note(event); });
       call.on('left-meeting', () => {
         if (endedByUser || failed) return;
-        if (!joined) showFail(callFailText({}));
-        else { endedByUser = true; hangup(); }
+        if (phase !== 'joined') return;
+        if (reason) {
+          phase = 'failed';
+          showFail(reason);
+          return;
+        }
+        endedByUser = true;
+        hangup();
       });
       layer.querySelector('#micBtn').onclick = () => {
         if (!call) return;
@@ -245,11 +269,15 @@
         } catch { sharing = false; api?.notify?.('Экран не включился. Разрешите показ экрана в браузере.', true); }
         layer.querySelector('#shareBtn').classList.toggle('on', sharing);
       };
+      phase = 'joining';
       try {
         await call.join({ url, token });
+        phase = 'joined';
         joined = true;
       } catch (error) {
-        showFail(callFailText(error));
+        note(error);
+        phase = 'failed';
+        showFail(reason || 'Не удалось войти в звонок. Откройте его ещё раз.');
       }
     };
     loadDaily((error) => {
